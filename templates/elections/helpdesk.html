@@ -8,12 +8,12 @@
   </header>
   <section class="contact" aria-labelledby="contact-title">
     <figure class="qr">
-      <img src="{% static 'img/helpdesk-qr.jpg' %}" alt="{% translate 'Helpdesk QR code' %}" width="1254" height="1254">
+      <img src="{% static 'img/helpdesk-qr.png' %}" alt="{% translate 'Helpdesk QR code' %}" width="684" height="684">
       <figcaption>{% translate "Scan with your phone camera to reach the helpdesk." %}</figcaption>
     </figure>
     <div>
       <span class="member-name" id="contact-title">{{ contact.name }}</span>
-      <span class="nim">{% translate "Election committee" %} · {{ contact.role }}</span>
+      <span class="nim">{% translate "Election committee" %}</span>
       <a class="phone num" href="tel:+{{ contact.e164 }}">{{ contact.phone }}</a>
       <div class="actions">
         <a class="btn btn-solid" href="https://wa.me/{{ contact.e164 }}" target="_blank" rel="noopener">WhatsApp <span class="arrow" aria-hidden="true">→</span></a>
@@ -24,7 +24,7 @@
   <h2 class="section-title faq-title">{% translate "Common problems" %}</h2>
   <ul class="faq">
     <li><strong>{% translate "Haven't received your login credentials?" %}</strong>
-      <p>{% translate "Credentials are sent to your approved ITB email. Check your spam or promotions folder first, then contact us with your NIM and full name." %}</p></li>
+      <p>{% translate "The committee gives you your login credentials at the polling station. If you did not get them, contact us with your NIM and full name." %}</p></li>
     <li><strong>{% translate "Forgot your password?" %}</strong>
       <p>{% translate "Contact us with your NIM and full name, and the committee will help you set a new one." %}</p></li>
     <li><strong>{% translate "Your NIM is not recognised?" %}</strong>

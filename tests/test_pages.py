@@ -18,9 +18,9 @@ def test_about_lists_whole_committee(client):
 
 def test_helpdesk_shows_contact_and_qr(client):
     page = client.get(reverse("helpdesk")).content.decode()
-    assert "https://wa.me/6285128047459" in page
-    assert "0851-2804-7459" in page
-    assert "img/helpdesk-qr.jpg" in page
+    assert "https://wa.me/6281298117028" in page
+    assert "0812-9811-7028" in page and "Relations Committee - IT" in page
+    assert "img/helpdesk-qr.png" in page
 
 
 def test_login_points_to_helpdesk(client):
