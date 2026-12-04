@@ -50,10 +50,15 @@ def test_voting_pages_carry_the_arena_backdrop(client, make_election):
         assert f'data-state="{election.state}"' in page
 
 
-def session_range(window):
+def shows_session(window, text):
+    """Start and end times appear as a range; a session past midnight puts the end date before its time."""
+    import re
+
     from django.utils import timezone
 
-    return f"{timezone.localtime(window.starts_at):%H:%M}–{timezone.localtime(window.ends_at):%H:%M}"
+    start, end = timezone.localtime(window.starts_at), timezone.localtime(window.ends_at)
+    middle = "" if start.date() == end.date() else r"[^<\n]*?"
+    return re.search(f"{start:%H:%M}–{middle}{end:%H:%M}", text) is not None
 
 
 def test_schedule_lists_sessions_and_next_opening(client, make_election):
@@ -62,7 +67,7 @@ def test_schedule_lists_sessions_and_next_opening(client, make_election):
     election, _c, _v = build(make_election, (-2 * H, -H), (H, 2 * H))
     ended, upcoming = election.windows.all()
     page = client.get("/").content.decode()
-    assert session_range(ended) in page and session_range(upcoming) in page
+    assert shows_session(ended, page) and shows_session(upcoming, page)
     assert 'data-state="between"' in page
     assert f'data-countdown="{timezone.localtime(upcoming.starts_at).isoformat()}"' in page
 
@@ -88,5 +93,5 @@ def test_credentials_email_lists_every_session(make_election):
     issue_credentials(None)
     body = json.loads(cipher().decrypt(EmailDelivery.objects.get().encrypted_payload.encode()))["text"]
     for window in election.windows.all():
-        assert session_range(window) in body
+        assert shows_session(window, body)
     assert "Selesai / Closes" not in body and "langsung di laptop panitia" in body
