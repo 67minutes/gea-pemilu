@@ -87,7 +87,7 @@ registered authenticator device and enter its code. Recovery codes use the separ
 1. In configuration, create the election. On `/committee/`, add its voting sessions (WIB); the
    first session's start and the last session's end become the opening and closing times.
 2. Add `kahim` and `senator`, each with two ballot choices numbered 1 and 2 and profiles in both languages.
-   The senator's second choice may be an empty box (`is_blank`); it must have no NIM.
+   Either office's second choice may be an empty box (`is_blank`); it must have no NIM.
 3. From `/committee/`, preview and confirm the approved UTF-8 CSV. Required `nim,email`; optional
    `display_name`. NIM is an eight-digit string. The allowlist of ITB email domains is configurable;
    verify the actual domains against the approved roster before import.
@@ -107,9 +107,9 @@ registered authenticator device and enter its code. Recovery codes use the separ
 
 ### Supplied candidate roster and prepared demo accounts
 
-The supplied roster is Rafael Putra Adventus Naibaho (12024017, BPH no. 1), Dzaki Fachri
-Rusadhi (12024001, BPH no. 2), and Juni Martha Octavia (12024071, senator no. 1), with
-Kotak kosong as senator choice 2. Original portraits are stored under `static/img/candidates/`.
+The supplied roster is Rafael Putra Adventus Naibaho (12024017, BPH no. 1) and Juni Martha
+Octavia (12024071, senator no. 1), each with Kotak kosong as choice 2. Dzaki Fachri Rusadhi
+(12024001) withdrew from the BPH race; his portrait file remains but is no longer shown. Original portraits are stored under `static/img/candidates/`.
 No candidate platform was supplied; the setup retains profiles for matching names and otherwise
 leaves profiles empty, so a replaced candidate's platform is never reassigned to someone else.
 Unavailable-profile placeholders and decorative eyebrow copy are omitted from the interface.
@@ -131,7 +131,7 @@ The credential file records the accounts' initial preparation status; enrollment
 
 Public results show only each office's unique winner, portrait, and winning vote count, side by side
 on desktop and stacked on phones. Ties and zero-vote results announce no winner. If the empty box
-wins, the page says no senator was elected. Complete totals remain in the immutable snapshot and
+wins, the page says no one was elected to that office. Complete totals remain in the immutable snapshot and
 authorized committee exports. Previously finalized snapshots without portrait metadata still render.
 
 The requested 17:00 WIB / 24-hour session is intentionally **not scheduled**: no new election

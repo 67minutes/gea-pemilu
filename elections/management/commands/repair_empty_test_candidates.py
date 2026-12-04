@@ -32,8 +32,8 @@ class Command(BaseCommand):
                                   name=entry["name"], nim=entry["nim"], is_blank=entry.get("is_blank", False),
                                   profile_id="", profile_en="")
             if candidate.is_blank:
-                candidate.profile_id = "Pilih kotak kosong jika tidak memilih calon senator."
-                candidate.profile_en = "Choose the empty box if you do not choose the senator candidate."
+                candidate.profile_id = entry["profile_id"]
+                candidate.profile_en = entry["profile_en"]
             candidate.full_clean()
             candidate.save()
         if connection.vendor == "postgresql":
