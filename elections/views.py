@@ -156,7 +156,7 @@ def results(request):
         winner = dict(leaders[0]) if highest > 0 and len(leaders) == 1 else None
         if winner:
             winner["display_name"] = _("Empty box") if winner.get("is_blank") else winner["name"]
-        offices.append({"label": labels.get(office["slug"], office["slug"]), "winner": winner,
+        offices.append({"slug": office["slug"], "label": labels.get(office["slug"], office["slug"]), "winner": winner,
                         "no_votes": highest == 0})
     # Only the public projection reaches the template; full counts stay in the committee snapshot.
     return render(request, "elections/results.html", {"election": election if snapshot is None else None,

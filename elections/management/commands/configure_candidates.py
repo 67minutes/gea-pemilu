@@ -26,9 +26,9 @@ class Command(BaseCommand):
             candidate.nim = entry["nim"]
             candidate.is_blank = entry.get("is_blank", False)
             if candidate.is_blank:
-                candidate.profile_id = "Pilih kotak kosong jika tidak memilih calon senator."
-                candidate.profile_en = "Choose the empty box if you do not choose the senator candidate."
+                candidate.profile_id = entry["profile_id"]
+                candidate.profile_en = entry["profile_en"]
             candidate.full_clean()
             candidate.save()
         audit(None, "configuration.candidate_roster_applied")
-        self.stdout.write("Configured Rafael and Dzaki for BPH; Juni and the empty box for senator. Schedule unchanged.")
+        self.stdout.write("Configured Rafael and the empty box for BPH; Juni and the empty box for senator. Schedule unchanged.")

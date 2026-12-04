@@ -142,8 +142,8 @@ class Candidate(models.Model):
 
     def clean(self):
         super().clean()
-        if self.is_blank and (self.office.slug != "senator" or self.number != 2 or self.nim):
-            raise ValidationError("The empty box must be senator choice 2, without a NIM.")
+        if self.is_blank and (self.number != 2 or self.nim):
+            raise ValidationError("The empty box must be choice 2, without a NIM.")
 
     @property
     def photo_path(self):

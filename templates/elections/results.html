@@ -17,7 +17,7 @@
         <h3 class="verdict-name">{{ candidate.display_name }}</h3>
         {% if candidate.nim %}<p class="nim">{{ candidate.nim }}</p>{% endif %}
         <p class="winner-votes"><span class="num">{{ candidate.votes }}</span> {% translate "Votes" %}</p>
-        {% if candidate.is_blank %}<p class="note">{% translate "No senator was elected. The committee will apply the election rules." %}</p>{% endif %}
+        {% if candidate.is_blank %}<p class="note">{% if office.slug == "kahim" %}{% translate "No Ketua Umum BPH was elected. The committee will apply the election rules." %}{% else %}{% translate "No senator was elected. The committee will apply the election rules." %}{% endif %}</p>{% endif %}
         {% endwith %}
       {% elif office.no_votes %}
         <p class="note gap-top">{% translate "No votes were cast. No winner can be announced." %}</p>

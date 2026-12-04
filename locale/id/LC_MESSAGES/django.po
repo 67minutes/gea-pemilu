@@ -973,6 +973,11 @@ msgid "Elected candidates and their vote counts after voting closed."
 msgstr ""
 "Calon terpilih beserta perolehan suaranya setelah pemungutan suara ditutup."
 
+msgid "No Ketua Umum BPH was elected. The committee will apply the election rules."
+msgstr ""
+"Tidak ada Ketua Umum BPH yang terpilih. Panitia akan menerapkan ketentuan "
+"pemilu."
+
 msgid "No senator was elected. The committee will apply the election rules."
 msgstr ""
 "Tidak ada senator yang terpilih. Panitia akan menerapkan ketentuan pemilu."

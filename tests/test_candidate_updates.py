@@ -12,7 +12,7 @@ from django.core.management.base import CommandError
 from django.db import DatabaseError, connection, transaction
 from django.utils import timezone
 
-from elections.models import Candidate, Election, EmailDelivery, Office, User, Vote, Voter
+from elections.models import Candidate, Election, EmailDelivery, User, Vote, Voter
 from elections.services import finalize_results, submit_ballot
 
 pytestmark = pytest.mark.django_db
@@ -45,12 +45,15 @@ def test_candidate_roster_preserves_draft_schedule(make_election):
     assert Election.objects.count() == 1
     assert Candidate.objects.count() == 4
     assert list(offices["kahim"].candidates.values_list("name", flat=True)) == [
-        "Rafael Putra Adventus Naibaho", "Dzaki Fachri Rusadhi"]
+        "Rafael Putra Adventus Naibaho", "Kotak kosong"]
+    kahim = list(offices["kahim"].candidates.all())
+    assert kahim[1].is_blank and not kahim[1].nim and not kahim[1].photo_path
+    assert "Ketua Umum BPH" in kahim[1].profile_id
     senator = list(offices["senator"].candidates.all())
     assert senator[0].name == "Juni Martha Octavia" and senator[0].nim == "12024071"
     assert senator[1].is_blank and not senator[1].photo_path
-    assert not offices["kahim"].candidates.filter(is_blank=True).exists()
-    assert offices["kahim"].candidates.first().profile_id == ""
+    assert not Candidate.objects.filter(name="Dzaki Fachri Rusadhi").exists()
+    assert kahim[0].profile_id == ""
 
 
 def test_configuration_cannot_create_election():
@@ -67,7 +70,8 @@ def test_configuration_refuses_frozen_election(make_election):
     assert list(Candidate.objects.values()) == before
 
 
-@pytest.mark.parametrize("slug,number,nim", [("kahim", 2, ""), ("senator", 1, ""), ("senator", 2, "12024071")])
+@pytest.mark.parametrize("slug,number,nim", [("kahim", 1, ""), ("kahim", 2, "12024017"),
+                                              ("senator", 1, ""), ("senator", 2, "12024071")])
 def test_empty_box_restrictions(make_election, slug, number, nim):
     _, _, candidates, _ = make_election(active=False)
     candidate = candidates[slug][number - 1]
@@ -79,13 +83,13 @@ def test_empty_box_restrictions(make_election, slug, number, nim):
             Candidate.objects.filter(pk=candidate.pk).update(is_blank=True, nim=nim)
 
 
-def test_office_change_cannot_move_empty_box_to_bph(make_election):
-    _, offices, _, _ = make_election(active=False)
-    call_command("configure_candidates")
-    if connection.vendor != "postgresql":
-        pytest.skip("PostgreSQL trigger")
-    with pytest.raises(DatabaseError), transaction.atomic():
-        Office.objects.filter(pk=offices["senator"].pk).update(slug="other")
+def test_bph_choice_two_may_be_the_empty_box(make_election):
+    _, _, candidates, _ = make_election(active=False)
+    candidate = candidates["kahim"][1]
+    candidate.is_blank, candidate.nim = True, ""
+    candidate.full_clean()
+    candidate.save()
+    assert Candidate.objects.get(pk=candidate.pk).is_blank
 
 
 def test_empty_box_can_be_reviewed_and_voted(client, make_election):
@@ -94,11 +98,12 @@ def test_empty_box_can_be_reviewed_and_voted(client, make_election):
     response = client.get("/vote/")
     preview("ballot.html", response)
     page = response.content.decode()
-    for nim in ["12024017", "12024001", "12024071"]:
+    for nim in ["12024017", "12024071"]:
         assert f"img/candidates/{nim}.jpeg" in page
-    assert "Kotak kosong" in page
+    assert "Dzaki Fachri Rusadhi" not in page and "12024001" not in page
+    assert page.count("portrait-empty") == 2
     preview("home.html", client.get("/"))
-    data = {"office_kahim": candidates["kahim"][0].pk, "office_senator": candidates["senator"][1].pk,
+    data = {"office_kahim": candidates["kahim"][1].pk, "office_senator": candidates["senator"][1].pk,
             "request_id": uuid.uuid4(), "action": "review"}
     response = client.post("/vote/", data)
     assert response.status_code == 200 and "Kotak kosong" in response.content.decode()
@@ -106,7 +111,7 @@ def test_empty_box_can_be_reviewed_and_voted(client, make_election):
     preview("review.html", response)
     data["action"] = "finalize"
     assert client.post("/vote/", data).status_code == 302
-    assert Vote.objects.filter(candidate__is_blank=True).count() == 1
+    assert Vote.objects.filter(candidate__is_blank=True).count() == 2
     assert Vote.objects.count() == 2
 
 

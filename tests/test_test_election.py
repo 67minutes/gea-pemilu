@@ -65,11 +65,12 @@ def test_setup_creates_open_test_election_with_voters_and_committee(settings):
         response = voter.get(url)
         assert response.status_code == 200
         page = response.content.decode()
-        for nim in ["12024017", "12024001", "12024071"]:
+        for nim in ["12024017", "12024071"]:
             assert f"img/candidates/{nim}.jpeg" in page
+        assert "Dzaki Fachri Rusadhi" not in page
         assert "Juni Martha Octavia" in page and "Kotak kosong" in page
         assert "Calon Uji" not in page
-    assert Candidate.objects.filter(is_blank=True, office__slug="senator").count() == 1
+    assert Candidate.objects.filter(is_blank=True).count() == 2
 
 
 def test_committee_test_login_works_with_a_printed_recovery_code():
