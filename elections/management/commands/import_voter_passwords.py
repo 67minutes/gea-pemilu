@@ -97,7 +97,7 @@ class Command(BaseCommand):
             self.stdout.write("Dry run: nothing saved.")
             return
 
-        self.stdout.write("Hashing passwords…")
+        self.stdout.write("Hashing passwords...")
         hashes = {nim: make_password(row["password"]) for nim, row in rows.items()}
         with transaction.atomic():
             election = lock_election()
