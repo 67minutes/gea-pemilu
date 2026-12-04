@@ -109,6 +109,24 @@ Voting happens only inside the sessions configured on the committee page (times 
 activation, sessions can be added and removed; after activation you can only add future sessions
 or extend a session that has not ended. Voting closes for good at the end of the last session.
 
+## Committee-issued credentials
+
+The committee hands each voter their NIM and password at the polling station. Load the committee's
+spreadsheet (one sheet per year, columns No, Nama, NIM, Password; `.xlsx` or `.csv`) with:
+
+```
+uv run python manage.py import_voter_passwords "<file>.xlsx" --dry-run
+uv run python manage.py import_voter_passwords "<file>.xlsx"
+```
+
+Run it from a committee laptop with `DATABASE_URL` set to the Render database's external URL (allow
+that laptop's IP in Render, then remove it afterwards). Hashing runs locally, the file never reaches
+the server, and passwords are never printed. Existing voters get the new password; new NIMs are added
+only before activation, so import before activating. Voters added this way have a
+`<nim>@voter.invalid` placeholder email and are skipped by the emailed-credentials queue. Never commit
+the spreadsheet.
+
+The emailed-credentials path below still works for voters without a committee-issued password.
 Initial credential generation runs in the background at up to 10 voters per minute, within the
 Gmail daily budget; budget time to resolve delivery failures before the first session.
 
@@ -132,8 +150,8 @@ Revoke voter access only for a documented incident. There is no ballot editing i
 ## Timeline
 
 - Before the first session: deploy, verify backups, provision committee accounts, configure
-  candidates and sessions, import the approved list, activate, queue credentials (allow two days
-  for Gmail's daily limit), check inbox delivery, and enroll the kiosk laptops.
+  candidates and sessions, import the committee's NIM/password spreadsheet, activate, and enroll
+  the kiosk laptops.
 - During sessions: staff the laptops, monitor the committee page, and respond to incidents.
 - After the last session: verify finalized totals, review authorized exports, archive, verify, shut down.
 
