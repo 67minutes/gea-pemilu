@@ -112,7 +112,10 @@ or extend a session that has not ended. Voting closes for good at the end of the
 ## Committee-issued credentials
 
 The committee hands each voter their NIM and password at the polling station. Load the committee's
-spreadsheet (one sheet per year, columns No, Nama, NIM, Password; `.xlsx` or `.csv`) with:
+spreadsheet (one sheet per year, columns No, Nama, NIM, Password; `.xlsx` or `.csv`). Easiest: in
+Render, add your IP to gea-postgres Access Control, then drag the spreadsheet onto `import_voters.bat`
+(or double-click it). It asks for the External Database URL (hidden), shows a dry run, and saves only
+after you type `YES`. Remove your IP afterwards. The same steps by hand:
 
 ```
 uv run python manage.py import_voter_passwords "<file>.xlsx" --dry-run
