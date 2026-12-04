@@ -7,7 +7,6 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import Client
 from django.urls import reverse
-from django_otp.plugins.otp_static.models import StaticDevice
 
 from elections.models import Candidate, Election, EmailDelivery, User, Vote, Voter
 from elections.services import issue_credentials, submit_ballot
@@ -73,16 +72,13 @@ def test_setup_creates_open_test_election_with_voters_and_committee(settings):
     assert Candidate.objects.filter(is_blank=True).count() == 2
 
 
-def test_committee_test_login_works_with_a_printed_recovery_code():
+def test_committee_test_login_works_with_printed_password():
     output = setup()
     username, password = re.findall(r"username (test-admin-\d)\s+password (\S+)", output)[0]
-    code = re.search(rf"{username}.*?recovery codes: (\w+)", output, re.S).group(1)
     user = User.objects.get(username=username)
     assert user.has_perm("elections.operate_election")
-    device = StaticDevice.objects.get(user=user)
     client = Client()
-    response = client.post(reverse("committee_admin:login"), {
-        "username": username, "password": password, "otp_device": device.persistent_id, "otp_token": code})
+    response = client.post(reverse("committee_admin:login"), {"username": username, "password": password})
     assert response.status_code == 302 and client.get(reverse("committee")).status_code == 200
 
 

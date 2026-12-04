@@ -2,27 +2,16 @@ from django.contrib import admin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
-from django_otp.admin import OTPAdminAuthenticationForm, OTPAdminSite
 
 from .models import AuditEvent, Candidate, Election, EmailDelivery, KioskDevice, Office, Voter, VotingWindow
 from .services import audit
 
-site = OTPAdminSite(name="committee_admin")
+# Committee sign-in is username + password only (no authenticator), by committee decision.
+site = admin.AdminSite(name="committee_admin")
 site.site_header = _("HMTG “GEA” ITB — Committee")
 site.site_title = "GEA Pemilu"
 site.index_title = _("Election configuration")
 site.site_url = "/committee/"
-
-
-class CommitteeAuthenticationForm(OTPAdminAuthenticationForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["otp_device"].label = _("Authenticator device")
-        self.fields["otp_token"].label = _("Authentication code")
-        self.fields["otp_token"].widget.attrs["autocomplete"] = "one-time-code"
-
-
-site.login_form = CommitteeAuthenticationForm
 
 
 class ConfigurationAdmin(admin.ModelAdmin):
