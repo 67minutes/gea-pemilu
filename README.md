@@ -1,7 +1,7 @@
 # HMTG “GEA” ITB — Pemilu
 
 Django 5.2 LTS / PostgreSQL backbone for separate Ketua Umum BPH (internal slug `kahim`) and senator voting. Indonesian and
-English screens, approved CSV voter list, emailed random credentials, MFA-protected committee,
+English screens, approved CSV voter list, emailed random credentials, password-protected committee,
 in-person voting on enrolled committee laptops during admin-defined sessions, a whole ballot
 reviewed and finalized at once, and automatic aggregate results after the last session closes.
 
@@ -74,15 +74,12 @@ Use a fresh PostgreSQL database, not the demo. Provision committee accounts inte
 uv run python manage.py create_committee committee-name committee-email@itb.ac.id --review-ballots
 ```
 
-This prompts for a strong password, displays a private authenticator provisioning URI and manual-entry secret,
-requires a valid authenticator code, and outputs eight one-use recovery codes. Omit
-`--review-ballots` for operators who must not access voter-level exports. Store recovery codes
-offline. Never share committee accounts. Committee password recovery is an operator procedure,
-not the public voter recovery form.
+This prompts for a password (no length rules) and creates the account. Omit
+`--review-ballots` for operators who must not access voter-level exports. Committee password
+recovery is an operator procedure, not the public voter recovery form.
 
-Sign in at `/committee/admin/login/`. On first login, enter credentials, then choose the
-registered authenticator device and enter its code. Recovery codes use the separate
-"Recovery codes" device. The Django admin and `/committee/` both enforce MFA.
+Sign in at `/committee/admin/login/` with username and password. By committee decision there is
+no authenticator step: anyone who knows a committee password has full committee access.
 
 1. In configuration, create the election. On `/committee/`, add its voting sessions (WIB); the
    first session's start and the last session's end become the opening and closing times.

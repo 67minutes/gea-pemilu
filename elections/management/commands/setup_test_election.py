@@ -6,8 +6,6 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
-from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
-from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from elections.models import Election, User, Voter, VotingWindow
 from elections.services import audit, sync_envelope
@@ -55,8 +53,7 @@ class Command(BaseCommand):
                 Voter.objects.create(election=election, user=user, credentials_issued_at=now)
                 self.stdout.write(f"  NIM {nim}  password {password}")
 
-        self.stdout.write("\nCommittee (log in at /committee/admin/login/; as the device choose "
-                          "\"Recovery codes\" and type one code, or add the authenticator secret to an app):")
+        self.stdout.write("\nCommittee (log in at /committee/admin/login/ with username and password):")
         permissions = Permission.objects.filter(content_type__app_label="elections",
                                                 codename__in=[*COMMITTEE_PERMISSIONS, "review_ballots"])
         for n in range(1, options["committee"] + 1):
@@ -64,14 +61,7 @@ class Command(BaseCommand):
             user = User.objects.create_user(username=username, email=f"{username}@test.invalid",
                                             password=password, is_staff=True)
             user.user_permissions.set(permissions)
-            totp = TOTPDevice.objects.create(user=user, name="Authenticator", confirmed=True)
-            recovery = StaticDevice.objects.create(user=user, name="Recovery codes")
-            codes = [secrets.token_hex(4) for _ in range(5)]
-            for code in codes:
-                StaticToken.objects.create(device=recovery, token=code)
-            self.stdout.write(f"  username {username}  password {password}\n"
-                              f"    authenticator secret: {totp.config_url.split('secret=')[1].split('&')[0]}\n"
-                              f"    single-use recovery codes: {' '.join(codes)}")
+            self.stdout.write(f"  username {username}  password {password}")
 
         election.activated_at = now
         election.save(update_fields=["activated_at"])

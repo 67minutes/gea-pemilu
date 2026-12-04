@@ -26,7 +26,7 @@ Publishing requires a GitHub/GitLab/Bitbucket repository and a connected Render 
    `python manage.py send_test_email <address>` from the Render shell to two ITB inboxes.
 6. Apply the Blueprint. Docker compiles translations and static assets. Pre-deploy runs the production
    checks and migrations using the direct database URL; normal traffic uses the managed pooler.
-7. Check `/health/ready/`, login, cookies, CSRF, password recovery, and MFA. Provision committee accounts
+7. Check `/health/ready/`, login, cookies, CSRF, and password recovery. Provision committee accounts
    through the trusted Render shell. No voter credentials should appear in service logs.
 
 The production check intentionally refuses SQLite, file/SMTP email, missing outbox encryption,
