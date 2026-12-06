@@ -82,7 +82,7 @@ def committee_required(permission=None):
     def decorate(view):
         @wraps(view)
         def wrapped(request, *args, **kwargs):
-            if not request.user.is_authenticated or not request.user.is_staff or not request.user.is_verified():
+            if not request.user.is_authenticated or not request.user.is_staff:
                 return redirect(f"{reverse('committee_admin:login')}?next={request.path}")
             if permission and not request.user.has_perm(permission):
                 raise PermissionDenied

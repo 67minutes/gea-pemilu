@@ -10,14 +10,13 @@ import pytest
 from django.contrib.auth.models import Permission
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
+from django.core.management import call_command
 from django.db import connection
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
-from django_otp.oath import totp
-from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
 from standardwebhooks.webhooks import Webhook
 
 from elections.mail import cipher, enqueue, process_one
@@ -261,35 +260,29 @@ def test_csrf_required_for_votes(make_election):
     assert response.status_code == 403 and Vote.objects.count() == 0
 
 
-def test_committee_requires_mfa_even_for_superuser(make_election, staff_client):
+def test_committee_requires_staff_login(make_election, staff_client):
     make_election()
     user, client, _device = staff_client()
     assert client.get(reverse("committee")).status_code == 200
-    no_mfa = Client()
-    user.is_superuser = True
-    user.save()
-    no_mfa.force_login(user)
-    assert no_mfa.get(reverse("committee")).status_code == 302
-    assert no_mfa.get(reverse("committee_admin:index")).status_code == 302
+    assert Client().get(reverse("committee")).status_code == 302
+    outsider = Client()
+    outsider.force_login(User.objects.create_user(username="12345678", password="x"))
+    assert outsider.get(reverse("committee")).status_code == 302
     assert Client().post(reverse("login"), {"username": user.username, "password": "Committee-password-123!"}).status_code == 200
 
 
-def test_committee_otp_login_and_recovery_code(make_election, staff_client):
+def test_committee_password_only_login(make_election):
     make_election()
-    user, _client, device = staff_client()
+    with patch("getpass.getpass", side_effect=["1234", "1234"]):
+        call_command("create_committee", "admin", "admin@itb.ac.id", "--review-ballots")
     client = Client()
-    response = client.get(reverse("committee_admin:login"))
-    assert response.status_code == 200
-    credentials = {"username": user.username, "password": "Committee-password-123!", "otp_device": device.persistent_id,
-                    "otp_token": f"{totp(device.bin_key, step=device.step, t0=device.t0, digits=device.digits, drift=device.drift):06d}"}
-    response = client.post(reverse("committee_admin:login"), credentials)
+    assert client.get(reverse("committee_admin:login")).status_code == 200
+    response = client.post(reverse("committee_admin:login"), {"username": "admin", "password": "1234"})
     assert response.status_code == 302
     assert client.get(reverse("committee")).status_code == 200
-    recovery = StaticDevice.objects.create(user=user, name="Recovery")
-    StaticToken.objects.create(device=recovery, token="1234567890abcdef")
-    credentials.update(otp_device=recovery.persistent_id, otp_token="1234567890abcdef")
-    assert Client().post(reverse("committee_admin:login"), credentials).status_code == 302
-    assert not recovery.token_set.exists()
+    assert client.get(reverse("committee_admin:index")).status_code == 200
+    wrong = Client().post(reverse("committee_admin:login"), {"username": "admin", "password": "wrong"})
+    assert wrong.status_code == 200
 
 
 def test_reviewer_permission_and_export_audit(make_election, staff_client):
