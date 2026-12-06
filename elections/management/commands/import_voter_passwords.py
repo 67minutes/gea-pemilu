@@ -6,10 +6,12 @@ import secrets
 import sys
 import textwrap
 import zlib
+from io import StringIO
 from pathlib import Path
 
 from django.contrib.auth.hashers import identify_hasher, make_password
 from django.contrib.auth.models import Permission
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -176,8 +178,6 @@ class Command(BaseCommand):
             self.stdout.write(f"PASTE_FILE={target}")
             return
 
-        if not Election.objects.filter(pk=1).exists():
-            raise CommandError("Create the election first.")
         plan = self.plan({nim: (row["name"], None) for nim, row in rows.items()}, dict.fromkeys(ADMINS))
         if dry_run:
             self.stdout.write("Dry run: nothing saved.")
@@ -190,18 +190,18 @@ class Command(BaseCommand):
             self.write_admins(file, {name: passwords[name] for name in created})
 
     def plan(self, voters, admins):
-        if not Election.objects.filter(pk=1).exists():
-            raise CommandError("Create the election first.")
+        election = Election.objects.filter(pk=1).first()
+        if election is None:
+            self.stdout.write("No election yet: a draft election with the supplied candidates will be created.")
         users = {u.username: u for u in User.objects.filter(username__in=voters).select_related("voter")}
         not_voters = sorted(nim for nim, u in users.items() if u.is_staff or not hasattr(u, "voter"))
         if not_voters:
             raise CommandError(f"These NIMs belong to non-voter accounts: {', '.join(not_voters)}")
         new = sorted(set(voters) - set(users))
-        election = Election.objects.get(pk=1)
-        if new and election.activated_at:
+        if new and election and election.activated_at:
             raise CommandError(f"The activated voter list is frozen; {len(new)} NIMs are not on it "
                                f"(first: {', '.join(new[:5])}).")
-        others = Voter.objects.filter(election=election).exclude(user__username__in=voters).count()
+        others = Voter.objects.filter(election=election).exclude(user__username__in=voters).count() if election else 0
         existing_admins = set(User.objects.filter(username__in=admins).values_list("username", flat=True))
         new_admins = [name for name in admins if name not in existing_admins]
         self.stdout.write(f"{len(voters)} voters: {len(voters) - len(new)} existing get a new password, "
@@ -218,6 +218,11 @@ class Command(BaseCommand):
                                                      codename__in=COMMITTEE_PERMISSIONS))
         created = []
         with transaction.atomic():
+            if not Election.objects.filter(pk=1).exists():
+                Election.objects.create(pk=1)
+                call_command("configure_candidates", stdout=StringIO())
+                audit(None, "election.created", via="import_voter_passwords")
+                self.stdout.write("Created the draft election with the supplied candidates.")
             election = lock_election()
             if new and election.activated_at:
                 raise CommandError("The election was activated meanwhile; nothing saved.")
