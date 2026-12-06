@@ -111,20 +111,30 @@ or extend a session that has not ended. Voting closes for good at the end of the
 
 ## Committee-issued credentials
 
-The committee hands each voter their NIM and password at the polling station. Load the committee's
-spreadsheet (one sheet per year, columns No, Nama, NIM, Password; `.xlsx` or `.csv`) with:
+The committee hands each voter their NIM and password at the polling station. The committee's
+spreadsheet has one sheet per year with columns No, Nama, NIM, Password (`.xlsx` or `.csv`).
 
-```
-uv run python manage.py import_voter_passwords "<file>.xlsx" --dry-run
-uv run python manage.py import_voter_passwords "<file>.xlsx"
-```
+1. On a committee laptop with this repository, drag the spreadsheet onto `import_voters.bat` (or
+   double-click it). It reads the file, hashes every password locally and copies one block to the
+   clipboard. It also saves that block as `(RAHASIA) render-shell-paste-<date>.txt` and the new
+   committee passwords as `(RAHASIA) admin-credentials-<date>.csv`, both next to the spreadsheet.
+2. In Render, open gea-voting > Shell, paste the block and let it run. It prints
+   `Saved credentials for ... voters`. No database URL or IP allowlist is needed.
+3. Keep the paste file and admin CSV with the spreadsheet; never commit them.
 
-Run it from a committee laptop with `DATABASE_URL` set to the Render database's external URL (allow
-that laptop's IP in Render, then remove it afterwards). Hashing runs locally, the file never reaches
-the server, and passwords are never printed. Existing voters get the new password; new NIMs are added
+The block holds NIMs, names and password hashes; keep it as private as the spreadsheet. A partial
+paste is rejected and saves nothing. Existing voters get the new password; new NIMs are added
 only before activation, so import before activating. Voters added this way have a
-`<nim>@voter.invalid` placeholder email and are skipped by the emailed-credentials queue. Never commit
-the spreadsheet.
+`<nim>@voter.invalid` placeholder email and are skipped by the emailed-credentials queue.
+
+The same run creates committee accounts `admin1` to `admin20` (committee permissions, no ballot review,
+not superusers) with random 4-digit passwords. Accounts that already exist keep their password, and
+the shell names them: their line in the new CSV does not apply. To reset one, change it in the
+committee admin.
+
+By hand: `uv run python manage.py import_voter_passwords "<file>.xlsx" --make-bundle` makes the block;
+`python manage.py import_voter_passwords --bundle -` applies one from standard input. Without either
+flag the command writes straight to the database in `DATABASE_URL` (add `--dry-run` to only check).
 
 The emailed-credentials path below still works for voters without a committee-issued password.
 Initial credential generation runs in the background at up to 10 voters per minute, within the
@@ -150,7 +160,7 @@ Revoke voter access only for a documented incident. There is no ballot editing i
 ## Timeline
 
 - Before the first session: deploy, verify backups, provision committee accounts, configure
-  candidates and sessions, import the committee's NIM/password spreadsheet, activate, and enroll
+  candidates and sessions, import the committee's NIM/password spreadsheet through the Render Shell, activate, and enroll
   the kiosk laptops.
 - During sessions: staff the laptops, monitor the committee page, and respond to incidents.
 - After the last session: verify finalized totals, review authorized exports, archive, verify, shut down.
