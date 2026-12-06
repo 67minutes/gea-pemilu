@@ -120,10 +120,10 @@ spreadsheet has one sheet per year with columns No, Nama, NIM, Password (`.xlsx`
    committee passwords as `(RAHASIA) admin-credentials-<date>.csv`, both next to the spreadsheet.
 2. In Render, open gea-voting > Shell, paste the block and let it run. It prints
    `Saved credentials for ... voters`. No database URL or IP allowlist is needed.
-3. Delete the paste file. Keep the admin CSV with the spreadsheet; never commit either.
+3. Keep the paste file and admin CSV with the spreadsheet; never commit them.
 
-The block holds NIMs, names and password hashes only; plain passwords never leave the laptop. A
-partial paste is rejected and saves nothing. Existing voters get the new password; new NIMs are added
+The block holds NIMs, names and password hashes; keep it as private as the spreadsheet. A partial
+paste is rejected and saves nothing. Existing voters get the new password; new NIMs are added
 only before activation, so import before activating. Voters added this way have a
 `<nim>@voter.invalid` placeholder email and are skipped by the emailed-credentials queue.
 

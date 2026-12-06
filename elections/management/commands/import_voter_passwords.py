@@ -84,7 +84,10 @@ def parse_file(path):
 
 
 def encode_bundle(voters, admins):
-    """voters: {nim: (name, hash)}, admins: {username: hash} -> base64 lines. Holds hashes only."""
+    """voters: {nim: (name, hash)}, admins: {username: hash} -> base64 lines.
+
+    Hashes of 4-digit passwords are trivial to brute-force: treat the block as secret as the spreadsheet.
+    """
     data = json.dumps({"v": 1, "voters": [[nim, name, hashed] for nim, (name, hashed) in voters.items()],
                        "admins": admins}, separators=(",", ":")).encode()
     return "\n".join(textwrap.wrap(base64.b64encode(zlib.compress(data, 9)).decode(), 76))
@@ -123,8 +126,8 @@ def stamp():
 class Command(BaseCommand):
     help = ("Load committee-issued voter credentials (NIM, name, password) and create committee accounts "
             "admin1-admin20 with random 4-digit passwords. "
-            "Laptop: `FILE --make-bundle` writes a block to paste into the Render Shell (password hashes only, "
-            "no database needed). Server: `--bundle -` reads that block. `FILE` alone writes straight to the "
+            "Laptop: `FILE --make-bundle` writes a block to paste into the Render Shell (no database "
+            "needed; as secret as the spreadsheet). Server: `--bundle -` reads that block. `FILE` alone writes straight to the "
             "database in DATABASE_URL. Existing voters get the new password; new NIMs are added only before "
             "activation; existing admins keep theirs. Keep the spreadsheet and admin CSV out of git.")
 
