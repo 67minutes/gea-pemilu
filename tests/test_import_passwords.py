@@ -107,3 +107,45 @@ def test_dry_run_creates_no_committee_accounts(make_election, tmp_path):
     path = workbook(tmp_path / "voters.xlsx", {"A": [[1, "Ani", "12025001", "0411"]]})
     call_command("import_voter_passwords", str(path), "--dry-run", stdout=StringIO())
     assert not User.objects.filter(is_staff=True).exists() and not list(tmp_path.glob("*.csv"))
+
+
+def test_bundle_round_trip_through_paste_block(make_election, tmp_path, monkeypatch):
+    import csv
+    import io
+
+    make_election(active=False, voter_count=1)
+    path = workbook(tmp_path / "voters.xlsx", {"A": [[1, "Ani", "12025001", "0411"], [2, "Old", "12000001", "7777"]]})
+    out = StringIO()
+    call_command("import_voter_passwords", str(path), "--make-bundle", stdout=out)
+    [paste] = tmp_path.glob("*render-shell-paste-*.txt")
+    text = paste.read_text(encoding="utf-8")
+    assert "0411" not in text and "7777" not in text and not User.objects.filter(username="12025001").exists()
+    assert text.startswith("python manage.py import_voter_passwords --bundle - <<'GEA_BUNDLE'\n")
+    assert text.endswith("\nGEA_BUNDLE\n") and max(len(line) for line in text.splitlines()) <= 80
+
+    body = text.split("\n", 1)[1]  # what the shell feeds on standard input
+    monkeypatch.setattr("sys.stdin", io.StringIO(body))
+    call_command("import_voter_passwords", "--bundle", "-", stdout=StringIO())
+    assert authenticate(username="12025001", password="0411") and authenticate(username="12000001", password="7777")
+    [saved] = tmp_path.glob("*admin-credentials-*.csv")
+    rows = list(csv.DictReader(saved.open(encoding="utf-8-sig")))
+    assert len(rows) == 20 and all(authenticate(username=r["Username"], password=r["Password"]) for r in rows)
+
+    monkeypatch.setattr("sys.stdin", io.StringIO(body))
+    again = StringIO()
+    call_command("import_voter_passwords", "--bundle", "-", stdout=again)
+    assert "password NOT changed" in again.getvalue()
+
+
+def test_damaged_bundle_saves_nothing(make_election, tmp_path, monkeypatch):
+    import io
+
+    make_election(active=False, voter_count=0)
+    path = workbook(tmp_path / "voters.xlsx", {"A": [[1, "Ani", "12025001", "0411"]]})
+    call_command("import_voter_passwords", str(path), "--make-bundle", stdout=StringIO())
+    [paste] = tmp_path.glob("*render-shell-paste-*.txt")
+    lines = paste.read_text(encoding="utf-8").splitlines()[1:]
+    monkeypatch.setattr("sys.stdin", io.StringIO("\n".join(lines[: len(lines) // 2])))
+    with pytest.raises(CommandError, match="incomplete"):
+        call_command("import_voter_passwords", "--bundle", "-", stdout=StringIO())
+    assert not User.objects.exists()
