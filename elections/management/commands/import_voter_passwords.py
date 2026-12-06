@@ -1,13 +1,20 @@
 import csv
 import re
+import secrets
 from pathlib import Path
 
 from django.contrib.auth.hashers import make_password
+from django.contrib.auth.models import Permission
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from elections.models import Election, User, Voter
 from elections.services import audit, database_now, lock_election
+
+from .create_committee import COMMITTEE_PERMISSIONS
+
+ADMINS = [f"admin{n}" for n in range(1, 21)]
 
 HEADERS = {"nim": "nim", "password": "password", "nama": "name", "name": "name", "display_name": "name"}
 
@@ -50,7 +57,9 @@ def _rows(sheet, table):
 class Command(BaseCommand):
     help = ("Load committee-issued voter credentials (NIM, name, password) from an .xlsx or .csv. "
             "Existing voters get the new password; new NIMs are added while the voter list is not frozen. "
-            "Passwords are never printed. Keep the file off the server and out of git.")
+            "Voter passwords are never printed. Also creates committee accounts admin1-admin20 with random "
+            "4-digit passwords (existing ones are kept), shown once and saved next to the spreadsheet. "
+            "Keep both files off the server and out of git.")
 
     def add_arguments(self, parser):
         parser.add_argument("file", type=Path)
@@ -93,12 +102,20 @@ class Command(BaseCommand):
         self.stdout.write(f"{len(rows)} voters: {len(rows) - len(new)} existing get a new password, "
                           f"{len(new)} new. {others} voters already in the system are not in the file "
                           "and keep their current login.")
+        existing_admins = set(User.objects.filter(username__in=ADMINS).values_list("username", flat=True))
+        new_admins = [name for name in ADMINS if name not in existing_admins]
+        self.stdout.write(f"Committee accounts: {len(new_admins)} new"
+                          + (f", {len(existing_admins)} already exist and keep their password." if existing_admins else "."))
         if dry_run:
             self.stdout.write("Dry run: nothing saved.")
             return
 
         self.stdout.write("Hashing passwords...")
         hashes = {nim: make_password(row["password"]) for nim, row in rows.items()}
+        admin_passwords = {name: f"{secrets.randbelow(10000):04d}" for name in new_admins}
+        admin_hashes = {name: make_password(password) for name, password in admin_passwords.items()}
+        permissions = list(Permission.objects.filter(content_type__app_label="elections",
+                                                     codename__in=COMMITTEE_PERMISSIONS))
         with transaction.atomic():
             election = lock_election()
             if new and election.activated_at:
@@ -122,4 +139,27 @@ class Command(BaseCommand):
                     fields.append("display_name")
                 voter.save(update_fields=fields)
             audit(None, "credentials.imported", count=len(rows), created=len(new))
+            for name in new_admins:
+                if User.objects.filter(username=name).exists():
+                    raise CommandError(f"{name} was created meanwhile; nothing saved.")
+                admin = User(username=name, email=f"{name}@committee.invalid", password=admin_hashes[name],
+                             is_staff=True)
+                admin.save()
+                admin.user_permissions.set(permissions)
+            if new_admins:
+                audit(None, "committee.provisioned", accounts=new_admins)
         self.stdout.write(self.style.SUCCESS(f"Saved credentials for {len(rows)} voters."))
+        if new_admins:
+            self.write_admins(file, admin_passwords)
+
+    def write_admins(self, spreadsheet, passwords):
+        stamp = timezone.localtime().strftime("%Y%m%d-%H%M%S")
+        target = spreadsheet.resolve().parent / f"(RAHASIA) admin-credentials-{stamp}.csv"
+        with target.open("w", encoding="utf-8-sig", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["Username", "Password"])
+            writer.writerows(passwords.items())
+        self.stdout.write("\nCommittee accounts (sign in at /committee/admin/login/):")
+        for name, password in passwords.items():
+            self.stdout.write(f"  {name:<8} {password}")
+        self.stdout.write(self.style.WARNING(f"Saved to {target}. These passwords are not shown again."))

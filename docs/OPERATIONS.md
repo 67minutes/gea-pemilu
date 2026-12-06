@@ -129,6 +129,11 @@ only before activation, so import before activating. Voters added this way have 
 `<nim>@voter.invalid` placeholder email and are skipped by the emailed-credentials queue. Never commit
 the spreadsheet.
 
+The same run creates committee accounts `admin1` to `admin20` (committee permissions, no ballot review,
+not superusers) with random 4-digit passwords. They are shown once and saved as
+`(RAHASIA) admin-credentials-<date>.csv` next to the spreadsheet. Accounts that already exist keep
+their password; to reset one, change it in the committee admin.
+
 The emailed-credentials path below still works for voters without a committee-issued password.
 Initial credential generation runs in the background at up to 10 voters per minute, within the
 Gmail daily budget; budget time to resolve delivery failures before the first session.

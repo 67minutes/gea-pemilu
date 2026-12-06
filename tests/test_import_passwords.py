@@ -76,3 +76,34 @@ def test_refuses_committee_accounts(make_election, tmp_path):
     with pytest.raises(CommandError, match="non-voter"):
         call_command("import_voter_passwords",
                      str(workbook(tmp_path / "v.xlsx", {"A": [[1, "C", "12024005", "1111"]]})), stdout=StringIO())
+
+
+def test_creates_twenty_committee_accounts_once(make_election, tmp_path):
+    import csv
+
+    make_election(active=False, voter_count=0)
+    path = workbook(tmp_path / "voters.xlsx", {"A": [[1, "Ani", "12025001", "0411"]]})
+    out = StringIO()
+    call_command("import_voter_passwords", str(path), stdout=out)
+    admins = User.objects.filter(username__startswith="admin", is_staff=True)
+    assert sorted(admins.values_list("username", flat=True)) == sorted(f"admin{n}" for n in range(1, 21))
+    assert not admins.filter(is_superuser=True).exists()
+    assert all(a.has_perm("elections.operate_election") and not a.has_perm("elections.review_ballots")
+               for a in admins)
+    [saved] = tmp_path.glob("*admin-credentials-*.csv")
+    rows = list(csv.DictReader(saved.open(encoding="utf-8-sig")))
+    assert len(rows) == 20 and all(len(r["Password"]) == 4 and r["Password"].isdigit() for r in rows)
+    assert all(authenticate(username=r["Username"], password=r["Password"]) for r in rows)
+    assert "admin20" in out.getvalue()
+
+    hashes = dict(admins.values_list("username", "password"))
+    call_command("import_voter_passwords", str(path), stdout=StringIO())
+    assert dict(User.objects.filter(username__in=hashes).values_list("username", "password")) == hashes
+    assert len(list(tmp_path.glob("*admin-credentials-*.csv"))) == 1
+
+
+def test_dry_run_creates_no_committee_accounts(make_election, tmp_path):
+    make_election(active=False, voter_count=0)
+    path = workbook(tmp_path / "voters.xlsx", {"A": [[1, "Ani", "12025001", "0411"]]})
+    call_command("import_voter_passwords", str(path), "--dry-run", stdout=StringIO())
+    assert not User.objects.filter(is_staff=True).exists() and not list(tmp_path.glob("*.csv"))
