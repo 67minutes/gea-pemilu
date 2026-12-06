@@ -149,3 +149,19 @@ def test_damaged_bundle_saves_nothing(make_election, tmp_path, monkeypatch):
     with pytest.raises(CommandError, match="incomplete"):
         call_command("import_voter_passwords", "--bundle", "-", stdout=StringIO())
     assert not User.objects.exists()
+
+
+def test_empty_database_gets_a_draft_election_with_candidates(tmp_path, monkeypatch):
+    import io
+
+    from elections.models import Candidate, Election
+
+    path = workbook(tmp_path / "voters.xlsx", {"A": [[1, "Ani", "12025001", "0411"]]})
+    call_command("import_voter_passwords", str(path), "--make-bundle", stdout=StringIO())
+    [paste] = tmp_path.glob("*render-shell-paste-*.txt")
+    monkeypatch.setattr("sys.stdin", io.StringIO(paste.read_text(encoding="utf-8").split("\n", 1)[1]))
+    out = StringIO()
+    call_command("import_voter_passwords", "--bundle", "-", stdout=out)
+    election = Election.objects.get(pk=1)
+    assert election.activated_at is None and Candidate.objects.filter(office__election=election).count() == 4
+    assert authenticate(username="12025001", password="0411") and "Created the draft election" in out.getvalue()
