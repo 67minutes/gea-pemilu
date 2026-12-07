@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Min
 from django.utils.translation import gettext_lazy as _
 
 from .models import AuditEvent, Candidate, Election, EmailDelivery, KioskDevice, Office, Voter, VotingWindow
@@ -102,11 +103,39 @@ class ReadOnlyAdmin(admin.ModelAdmin):
         return False
 
 
+class VotedFilter(admin.SimpleListFilter):
+    title = _("voted")
+    parameter_name = "voted"
+
+    def lookups(self, request, model_admin):
+        return [("yes", _("Has voted")), ("no", _("Has not voted"))]
+
+    def queryset(self, request, queryset):
+        if self.value() in ("yes", "no"):
+            return queryset.filter(voted_at__isnull=self.value() == "no")
+        return queryset
+
+
 @admin.register(Voter, site=site)
 class VoterAdmin(ReadOnlyAdmin):
-    fields = ["user", "display_name", "credentials_issued_at"]
-    list_display = ["user", "display_name", "credentials_issued_at"]
-    search_fields = ["user__username", "user__email"]
+    """Shows whether and when each voter voted, never what they chose."""
+
+    fields = ["user", "display_name", "credentials_issued_at", "voted_at"]
+    readonly_fields = ["voted_at"]
+    list_display = ["user", "display_name", "credentials_issued_at", "voted", "voted_at"]
+    list_filter = [VotedFilter]
+    search_fields = ["user__username", "user__email", "display_name"]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(voted_at=Min("votes__submitted_at"))
+
+    @admin.display(description=_("Voted"), boolean=True, ordering="voted_at")
+    def voted(self, voter):
+        return voter.voted_at is not None
+
+    @admin.display(description=_("Voted at"), ordering="voted_at")
+    def voted_at(self, voter):
+        return getattr(voter, "voted_at", None)
 
 
 @admin.register(EmailDelivery, site=site)
