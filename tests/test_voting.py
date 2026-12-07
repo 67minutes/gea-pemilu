@@ -270,3 +270,26 @@ def test_postgres_configuration_and_snapshot_guards(make_election):
                       lambda: Election.objects.filter(pk=e.pk).update(result_snapshot={})]:
         with pytest.raises(DatabaseError), transaction.atomic():
             operation()
+
+
+def test_committee_sees_who_has_voted_but_not_the_choice(make_election, staff_client):
+    from django.contrib.auth.models import Permission
+
+    _e, _o, c, voters = make_election(voter_count=2)
+    done, waiting_nim = (v.user.username for v in voters)
+    ballot(voters[0], c, k=1)
+    user, client, _device = staff_client()
+    user.user_permissions.add(Permission.objects.get(codename="view_voter"))
+    url = reverse("committee_admin:elections_voter_changelist")
+
+    page = client.get(url).content.decode()
+    assert done in page and waiting_nim in page
+    assert page.count('alt="True"') == 1 and page.count('alt="False"') == 1
+    assert c["kahim"][1].name not in page
+
+    voted = client.get(url, {"voted": "yes"}).content.decode()
+    assert done in voted and waiting_nim not in voted
+    waiting = client.get(url, {"voted": "no"}).content.decode()
+    assert waiting_nim in waiting and done not in waiting
+    detail = client.get(reverse("committee_admin:elections_voter_change", args=[voters[0].pk]))
+    assert detail.status_code == 200 and c["kahim"][1].name not in detail.content.decode()
