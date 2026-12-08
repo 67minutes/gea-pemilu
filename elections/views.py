@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.db import connection
+from django.db.models import Count, Max
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -31,7 +32,7 @@ from .lifecycle import (
     setup_election,
     update_voters,
 )
-from .models import Election, ElectionArchive, EmailDelivery, KioskDevice, Office, Vote, Voter
+from .models import Election, ElectionArchive, EmailDelivery, KioskDevice, Office, SavedVoter, Vote, Voter
 from .services import (
     ElectionError,
     activate,
@@ -204,7 +205,8 @@ def committee(request):
         "windows": election.windows.all() if election else [], "now": timezone.now(),
         "window_form": WindowForm(), "voter_form": VoterFileForm(),
         "results": results, "results_offices": labelled_offices(results),
-        "archive_count": ElectionArchive.objects.count()})
+        "archive_count": ElectionArchive.objects.count(),
+        "saved_list": SavedVoter.objects.aggregate(count=Count("nim"), saved_at=Max("saved_at"))})
 
 
 def labelled_offices(snapshot):
@@ -278,6 +280,8 @@ def committee_action(request):
                 messages.success(request, _("%(name)s is set up with %(count)s voters. Add the voting sessions, "
                                             "then activate.") % {"name": election.name, "count": created})
             else:
+                if not form.cleaned_data["file"]:
+                    raise ElectionError(_("Choose the voter spreadsheet."))
                 created, updated = update_voters(request.user, form.cleaned_data["file"])
                 messages.success(request, _("Added %(created)s voters and changed the password of %(updated)s.")
                                  % {"created": created, "updated": updated})

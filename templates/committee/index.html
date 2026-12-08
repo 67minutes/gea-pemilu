@@ -44,9 +44,14 @@
   {% elif can_operate %}
     <section class="setup" aria-labelledby="setup-title">
       <h2 class="section-title" id="setup-title">{% translate "Set up an election" %}</h2>
-      <p class="quiet">{% translate "Drop the committee's voter spreadsheet, then press the button. The Pemilu GEA offices and candidates are added for you. Next, add the voting sessions and activate." %}</p>
+      {% if saved_list.count %}
+      <p class="quiet">{% translate "Press the button: the Pemilu GEA offices, candidates and saved voter list are added for you. Next, add the voting sessions and activate." %}</p>
+      <p class="toast">{% blocktranslate with count=saved_list.count saved=saved_list.saved_at|date:"d M Y, H:i" %}Saved voter list: {{ count }} voters, last updated {{ saved }} WIB.{% endblocktranslate %}</p>
+      {% else %}
+      <p class="quiet">{% translate "Drop the committee's voter spreadsheet, then press the button. The Pemilu GEA offices and candidates are added for you, and the voter list is saved for next time. Next, add the voting sessions and activate." %}</p>
+      {% endif %}
       <form method="post" action="{% url 'committee_action' %}" enctype="multipart/form-data" class="setup-form">{% csrf_token %}
-        {% include 'committee/dropzone.html' %}
+        {% include 'committee/dropzone.html' with optional=saved_list.count %}
         <label class="check"><input type="checkbox" name="test_run" value="on"> <span>{% translate "Test run" %} <small>{% translate "Named TEST, can be reset at any time, labelled Test in Past elections." %}</small></span></label>
         <button class="btn btn-solid" name="action" value="setup">{% translate "Set up Pemilu GEA" %}</button>
       </form>

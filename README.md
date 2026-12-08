@@ -87,8 +87,10 @@ Everything else happens on `/committee/`, for real elections and test runs alike
    columns `NIM`, `Password`, optional `Nama`) on the drop zone. Tick **Test run** for a rehearsal, then
    press **Set up Pemilu GEA**. This creates the draft election, the Ketua Umum BPH and senator candidates
    from `elections/candidate_roster.py`, and one login per NIM with the password from the sheet. A bad
-   row names its sheet and line and nothing is created. While the election is a draft, dropping the
-   sheet again adds new NIMs and changes passwords.
+   row names its sheet and line and nothing is created. The voter list is saved (password hashes only), so
+   after a reset the button works without a file; dropping a new sheet at setup replaces the saved list.
+   While the election is a draft, dropping the sheet again adds new NIMs and changes passwords, and
+   updates the saved list too.
 2. **Sessions.** Add the voting sessions (WIB). The first start and the last end become the opening and
    closing times.
 3. **Activate** before the first session starts. This freezes the voter list, candidates and schedule;

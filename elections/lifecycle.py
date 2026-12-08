@@ -15,6 +15,7 @@ from .models import (
     ElectionArchive,
     EmailDelivery,
     Office,
+    SavedVoter,
     ThrottleBucket,
     User,
     Vote,
@@ -94,57 +95,83 @@ def apply_candidate_roster(election):
 
 
 def read_voters(upload):
+    """{nim: (name, password hash)} from the dropped spreadsheet."""
     try:
         rows, _sheets = parse_file(upload, upload.name)
     except SpreadsheetError as exc:
         raise ElectionError(str(exc)) from exc
-    return rows
+    return {nim: (row["name"], make_password(row["password"], hasher=VOTER_HASHER)) for nim, row in rows.items()}
 
 
-def save_voters(election, rows):
+def saved_voters():
+    return {v.nim: (v.name, v.password) for v in SavedVoter.objects.all()}
+
+
+def remember_voters(voters, replace):
+    """Keep the list for the next setup: a setup upload replaces it, a draft upload is merged in."""
+    now = database_now()
+    if replace:
+        SavedVoter.objects.all().delete()
+    SavedVoter.objects.bulk_create(
+        [SavedVoter(nim=nim, name=name, password=hashed, saved_at=now) for nim, (name, hashed) in voters.items()],
+        update_conflicts=True, unique_fields=["nim"], update_fields=["name", "password", "saved_at"])
+
+
+def save_voters(election, voters):
     """New NIMs become voters; NIMs already on the list get the new password. Returns (created, updated)."""
-    users = {u.username: u for u in User.objects.filter(username__in=rows).select_related("voter")}
+    users = {u.username: u for u in User.objects.filter(username__in=voters).select_related("voter")}
     not_voters = sorted(nim for nim, u in users.items() if u.is_staff or not hasattr(u, "voter"))
     if not_voters:
         raise ElectionError(_("These NIMs belong to committee accounts: %(nims)s") % {"nims": ", ".join(not_voters)})
     now = database_now()
-    new = [nim for nim in rows if nim not in users]
+    new = [nim for nim in voters if nim not in users]
     created = User.objects.bulk_create(
-        [User(username=nim, email=f"{nim}@voter.invalid", password=make_password(rows[nim]["password"], hasher=VOTER_HASHER))
-         for nim in new])
-    Voter.objects.bulk_create([Voter(election=election, user=user, display_name=rows[user.username]["name"],
+        [User(username=nim, email=f"{nim}@voter.invalid", password=voters[nim][1]) for nim in new])
+    Voter.objects.bulk_create([Voter(election=election, user=user, display_name=voters[user.username][0],
                                      credentials_issued_at=now) for user in created])
     for nim, user in users.items():
-        user.password = make_password(rows[nim]["password"], hasher=VOTER_HASHER)
+        name, user.password = voters[nim]
         user.save(update_fields=["password"])
         voter = user.voter
         voter.credentials_issued_at = now
-        if rows[nim]["name"]:
-            voter.display_name = rows[nim]["name"]
+        if name:
+            voter.display_name = name
         voter.save(update_fields=["credentials_issued_at", "display_name"])
     return len(new), len(users)
 
 
 @transaction.atomic
 def setup_election(actor, upload, test_run):
-    """One click: the draft Pemilu GEA election with its candidates and the voters from the spreadsheet."""
-    rows = read_voters(upload)
+    """One click: the draft Pemilu GEA election with its candidates and voters.
+
+    Voters come from the dropped spreadsheet, which then becomes the saved list; without a file, from the
+    saved list of the last upload.
+    """
+    if upload:
+        voters = read_voters(upload)
+    else:
+        voters = saved_voters()
+        if not voters:
+            raise ElectionError(_("Drop the voter spreadsheet: no voter list is saved yet."))
     if Election.objects.select_for_update().exists():
         raise ElectionError(_("An election already exists. Start a new election to reset it first."))
     election = Election.objects.create(pk=1, name=(TEST_PREFIX if test_run else "") + ELECTION_NAME)
     apply_candidate_roster(election)
-    created, _updated = save_voters(election, rows)
-    audit(actor, "election.created", name=election.name, voters=created)
+    created, _updated = save_voters(election, voters)
+    if upload:
+        remember_voters(voters, replace=True)
+    audit(actor, "election.created", name=election.name, voters=created, saved_list=not upload)
     return election, created
 
 
 @transaction.atomic
 def update_voters(actor, upload):
-    rows = read_voters(upload)
+    voters = read_voters(upload)
     election = lock_election()
     if election.activated_at:
         raise ElectionError(_("The activated voter list is frozen."))
-    created, updated = save_voters(election, rows)
+    created, updated = save_voters(election, voters)
+    remember_voters(voters, replace=False)
     audit(actor, "credentials.imported", created=created, updated=updated)
     return created, updated
 

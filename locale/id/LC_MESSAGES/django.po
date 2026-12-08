@@ -1236,3 +1236,34 @@ msgstr "Spreadsheet harus lebih kecil dari 5 MB."
 
 msgid "Set up the election first."
 msgstr "Siapkan pemilu terlebih dahulu."
+
+msgid ""
+"Press the button: the Pemilu GEA offices, candidates and saved voter list "
+"are added for you. Next, add the voting sessions and activate."
+msgstr ""
+"Tekan tombolnya: jabatan, kandidat Pemilu GEA, dan daftar pemilih tersimpan "
+"ditambahkan otomatis. Setelah itu, tambahkan sesi pemungutan suara dan "
+"aktifkan."
+
+msgid ""
+"Drop the committee's voter spreadsheet, then press the button. The Pemilu "
+"GEA offices and candidates are added for you, and the voter list is saved "
+"for next time. Next, add the voting sessions and activate."
+msgstr ""
+"Letakkan spreadsheet pemilih dari panitia, lalu tekan tombolnya. Jabatan dan"
+" kandidat Pemilu GEA ditambahkan otomatis, dan daftar pemilih disimpan untuk"
+" berikutnya. Setelah itu, tambahkan sesi pemungutan suara dan aktifkan."
+
+#, python-format
+msgid "Saved voter list: %(count)s voters, last updated %(saved)s WIB."
+msgstr ""
+"Daftar pemilih tersimpan: %(count)s pemilih, terakhir diperbarui %(saved)s "
+"WIB."
+
+msgid "Drop a new voter spreadsheet here to replace the saved list"
+msgstr ""
+"Letakkan spreadsheet pemilih baru di sini untuk mengganti daftar tersimpan"
+
+msgid "Drop the voter spreadsheet: no voter list is saved yet."
+msgstr ""
+"Letakkan spreadsheet pemilih: belum ada daftar pemilih yang tersimpan."
