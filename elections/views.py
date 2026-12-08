@@ -17,9 +17,21 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .forms import BallotForm, KioskForm, RosterForm, VoterLoginForm, WindowForm
+from .forms import BallotForm, KioskForm, VoterFileForm, VoterLoginForm, WindowForm
 from .kiosk import COOKIE, current_device, sign_device
-from .models import AuditEvent, Election, EmailDelivery, KioskDevice, Office, Vote, Voter
+from .lifecycle import (
+    AGGREGATE_HEADER,
+    AUDIT_HEADER,
+    BALLOTS_HEADER,
+    aggregate_rows,
+    audit_rows,
+    ballot_rows,
+    reset_election,
+    safe_row,
+    setup_election,
+    update_voters,
+)
+from .models import Election, ElectionArchive, EmailDelivery, KioskDevice, Office, Vote, Voter
 from .services import (
     ElectionError,
     activate,
@@ -28,8 +40,6 @@ from .services import (
     delivery_summary,
     extend_window,
     finalize_results,
-    import_roster,
-    parse_roster,
     published_results,
     remove_window,
     request_credentials,
@@ -180,6 +190,7 @@ def helpdesk(request):
 @require_GET
 def committee(request):
     election = Election.objects.first()
+    results = published_results() if election else None
     turnout = []
     if election:
         turnout = [{"office": office, "votes": Vote.objects.filter(office=office).count()}
@@ -191,7 +202,15 @@ def committee(request):
         "can_review": request.user.has_perm("elections.review_ballots"),
         "voters": Voter.objects.select_related("user").order_by("user__username"),
         "windows": election.windows.all() if election else [], "now": timezone.now(),
-        "window_form": WindowForm()})
+        "window_form": WindowForm(), "voter_form": VoterFileForm(),
+        "results": results, "results_offices": labelled_offices(results),
+        "archive_count": ElectionArchive.objects.count()})
+
+
+def labelled_offices(snapshot):
+    labels = dict(Office.Slug.choices)
+    return [{**office, "label": labels.get(office["slug"], office["slug"])}
+            for office in (snapshot or {}).get("offices", [])]
 
 
 def window_action(request, action):
@@ -245,35 +264,28 @@ def kiosks(request):
 
 
 @committee_required("elections.operate_election")
-@never_cache
-@require_http_methods(["GET", "POST"])
-def roster_import(request):
-    form = RosterForm(request.POST or None, request.FILES or None)
-    rows = None
-    if request.method == "POST":
-        try:
-            if request.POST.get("action") == "confirm":
-                rows = request.session.pop("roster_preview", None)
-                if not rows:
-                    raise ElectionError(_("Preview the CSV again before importing."))
-                count = import_roster(request.user, rows)
-                messages.success(request, _("Imported %(count)s voters.") % {"count": count})
-                return redirect("committee")
-            if form.is_valid():
-                rows = parse_roster(form.cleaned_data["file"].read())
-                request.session["roster_preview"] = rows
-        except ElectionError as exc:
-            messages.error(request, str(exc))
-            rows = None
-    return render(request, "committee/import.html", {"form": form, "rows": rows})
-
-
-@committee_required("elections.operate_election")
 @require_POST
 def committee_action(request):
     action = request.POST.get("action")
     try:
-        if action == "activate":
+        if action in {"setup", "update_voters"}:
+            form = VoterFileForm(request.POST, request.FILES)
+            if not form.is_valid():
+                raise ElectionError(" ".join(e for errors in form.errors.values() for e in errors))
+            if action == "setup":
+                election, created = setup_election(request.user, form.cleaned_data["file"],
+                                                   form.cleaned_data["test_run"])
+                messages.success(request, _("%(name)s is set up with %(count)s voters. Add the voting sessions, "
+                                            "then activate.") % {"name": election.name, "count": created})
+            else:
+                created, updated = update_voters(request.user, form.cleaned_data["file"])
+                messages.success(request, _("Added %(created)s voters and changed the password of %(updated)s.")
+                                 % {"created": created, "updated": updated})
+        elif action == "reset":
+            archive = reset_election(request.user, request.POST.get("confirm", ""))
+            messages.success(request, _("%(name)s is saved in Past elections. Set up the next election below.")
+                             % {"name": archive.name})
+        elif action == "activate":
             activate(request.user)
         elif action in {"pause", "resume"}:
             set_paused(request.user, action == "pause")
@@ -305,9 +317,14 @@ def csv_response(filename, header, rows):
     response["Cache-Control"] = "no-store, private"
     writer = csv.writer(response)
     writer.writerow(header)
-    for row in rows:
-        # Spreadsheet formula injection also applies to committee-authored names.
-        writer.writerow(["'" + str(v) if str(v).startswith(("=", "+", "-", "@", "\t", "\r")) else v for v in row])
+    writer.writerows(safe_row(row) for row in rows)
+    return response
+
+
+def stored_csv(filename, text):
+    response = HttpResponse(text, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response["Cache-Control"] = "no-store, private"
     return response
 
 
@@ -315,29 +332,63 @@ def csv_response(filename, header, rows):
 @never_cache
 @require_GET
 def export_results(request, kind):
-    if kind == "ballots" and not request.user.has_perm("elections.review_ballots"):
-        raise PermissionDenied
-    if kind == "audit" and not request.user.has_perm("elections.operate_election"):
-        raise PermissionDenied
+    check_export_permission(request, kind)
     snapshot = finalize_results()
     if not snapshot:
         raise PermissionDenied(_("Exports are available after closing."))
     if kind == "ballots":
         audit(request.user, "export.identity_ballots")
-        rows = Vote.objects.select_related("voter__user", "office", "candidate").order_by("id")
-        return csv_response("gea-ballots.csv", ["nim", "office", "candidate_number", "candidate_name", "submitted_at", "receipt_id"],
-                            ((v.voter.user.username, v.office.slug, v.candidate.number, v.candidate.name,
-                              v.submitted_at.isoformat(), v.receipt_id) for v in rows))
+        return csv_response("gea-ballots.csv", BALLOTS_HEADER, ballot_rows())
     if kind == "aggregate":
         audit(request.user, "export.aggregate")
-        return csv_response("gea-results.csv", ["office", "candidate_number", "candidate_name", "votes", "eligible", "turnout_percent"],
-                            ((o["slug"], c["number"], c["name"], c["votes"], snapshot["eligible"], o["turnout_percent"])
-                             for o in snapshot["offices"] for c in o["candidates"]))
+        return csv_response("gea-results.csv", AGGREGATE_HEADER, aggregate_rows(snapshot))
     if kind == "audit":
         audit(request.user, "export.audit")
-        return csv_response("gea-audit.csv", ["timestamp", "actor", "action", "details"],
-                            ((a.created_at.isoformat(), a.actor_id or "system", a.action, str(a.details))
-                             for a in AuditEvent.objects.order_by("id")))
+        return csv_response("gea-audit.csv", AUDIT_HEADER, audit_rows())
+    raise PermissionDenied
+
+
+def check_export_permission(request, kind):
+    if kind == "ballots" and not request.user.has_perm("elections.review_ballots"):
+        raise PermissionDenied
+    if kind == "audit" and not request.user.has_perm("elections.operate_election"):
+        raise PermissionDenied
+
+
+@committee_required()
+@never_cache
+@require_GET
+def history(request):
+    return render(request, "committee/history.html", {"archives": ElectionArchive.objects.all()})
+
+
+@committee_required()
+@never_cache
+@require_GET
+def history_detail(request, pk):
+    archive = get_object_or_404(ElectionArchive, pk=pk)
+    return render(request, "committee/history_detail.html", {"archive": archive,
+        "offices": labelled_offices(archive.results),
+        "can_operate": request.user.has_perm("elections.operate_election"),
+        "can_review": request.user.has_perm("elections.review_ballots")})
+
+
+@committee_required()
+@never_cache
+@require_GET
+def history_export(request, pk, kind):
+    archive = get_object_or_404(ElectionArchive, pk=pk)
+    check_export_permission(request, kind)
+    stem = f"gea-{archive.archived_at:%Y%m%d}-{archive.pk}"
+    audit(request.user, "export.archive", archive=archive.pk, kind=kind)
+    if kind == "aggregate" and archive.results:
+        return csv_response(f"{stem}-results.csv", AGGREGATE_HEADER, aggregate_rows(archive.results))
+    if kind == "voters":
+        return stored_csv(f"{stem}-voters.csv", archive.voters_csv)
+    if kind == "ballots":
+        return stored_csv(f"{stem}-ballots.csv", archive.ballots_csv)
+    if kind == "audit":
+        return stored_csv(f"{stem}-audit.csv", archive.audit_csv)
     raise PermissionDenied
 
 

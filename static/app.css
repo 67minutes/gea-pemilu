@@ -358,6 +358,21 @@ img.candidate-photo{object-position:center 30%}
 table{width:100%;border-collapse:collapse;font-size:var(--text-sm);line-height:var(--leading-sm);text-align:left;font-variant-numeric:lining-nums tabular-nums}
 th{font-weight:500;color:var(--dust)}
 th,td{padding:var(--space-3) var(--space-4) var(--space-3) 0;border-bottom:1px solid var(--line)}
+th.num,td.num{text-align:right;font-family:inherit;font-weight:inherit}
+.results-table{margin-bottom:var(--space-8)}
+.results-table caption{padding-bottom:var(--space-3);text-align:left;font-family:var(--display);font-size:var(--text-xl);line-height:var(--leading-xl);color:var(--bone)}
+.tag{display:inline-block;margin-left:var(--space-2);padding:0 var(--space-2);border:1px solid var(--line-strong);font-size:var(--text-xs);line-height:var(--leading-xs);color:var(--dust)}
+.setup{margin-top:var(--space-8)}
+.setup-form{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-5);max-width:40rem}
+.dropzone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-2);width:100%;min-height:10rem;padding:var(--space-6);border:1px dashed var(--line-strong);background:var(--coal);text-align:center;cursor:pointer;transition:border-color 150ms ease-out}
+.dropzone input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.dropzone span{max-width:42ch;font-size:var(--text-sm);line-height:var(--leading-sm);color:var(--dust)}
+.dropzone:hover,.dropzone:focus-within,.dropzone.is-over{border-color:var(--gold)}
+.dropzone.has-file{border-style:solid;border-color:var(--gold)}
+.dropzone.has-file span{color:var(--bone)}
+.check{display:flex;gap:var(--space-3);align-items:flex-start;font-size:var(--text-sm);line-height:var(--leading-sm);cursor:pointer}
+.check input{width:1.125rem;height:1.125rem;margin:.15rem 0 0;accent-color:var(--gold)}
+.check small{display:block;color:var(--dust);font-size:var(--text-xs);line-height:var(--leading-xs)}
 .kv{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-8);margin:0 0 var(--space-5);padding:0;list-style:none;font-size:var(--text-sm);color:var(--dust);font-variant-numeric:lining-nums tabular-nums}
 .kv strong{font-weight:500;color:var(--bone)}
 details summary{display:inline-flex;align-items:center;min-height:2.75rem;color:var(--gold);cursor:pointer}

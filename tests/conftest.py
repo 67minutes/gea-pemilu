@@ -19,7 +19,7 @@ def test_settings(settings):
     settings.CSRF_COOKIE_SECURE = False
     settings.STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
                          "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}
-    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher", "elections.hashers.VoterPasswordHasher"]
     settings.OUTBOX_KEY = Fernet.generate_key().decode()
     settings.EMAIL_TRANSPORT = "file"
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"

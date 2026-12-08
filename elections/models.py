@@ -66,6 +66,10 @@ class Election(models.Model):
         return self.name.startswith("DEMO")
 
     @property
+    def is_test(self):
+        return self.name.startswith("TEST")
+
+    @property
     def state(self):
         now = timezone.now()
         if not self.activated_at:
@@ -269,6 +273,35 @@ class AuditEvent(models.Model):
     class Meta:
         verbose_name = _("Audit event")
         verbose_name_plural = _("Audit events")
+
+
+class ElectionArchive(models.Model):
+    """A finished (or reset) election, kept after its live data is cleared. Append-only; no foreign keys."""
+
+    name = models.CharField(_("Name"), max_length=150)
+    is_test = models.BooleanField(_("Test run"), default=False)
+    opens_at = models.DateTimeField(null=True)
+    closes_at = models.DateTimeField(null=True)
+    activated_at = models.DateTimeField(null=True)
+    archived_at = models.DateTimeField(default=timezone.now)
+    closed_early = models.BooleanField(default=False)  # reset before voting closed
+    results = models.JSONField(null=True)  # same shape as Election.result_snapshot; None if never activated
+    eligible = models.PositiveIntegerField(default=0)
+    voters_csv = models.TextField(blank=True)
+    ballots_csv = models.TextField(blank=True)
+    audit_csv = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-archived_at"]
+        verbose_name = _("Past election")
+        verbose_name_plural = _("Past elections")
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def votes_cast(self):
+        return max((office["total"] for office in (self.results or {}).get("offices", [])), default=0)
 
 
 class ThrottleBucket(models.Model):

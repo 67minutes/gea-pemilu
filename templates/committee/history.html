@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% load i18n tz %}
+{% block title %}{% translate "Past elections" %}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <a class="back" href="{% url 'committee' %}"><span aria-hidden="true">←</span> {% translate "Committee" %}</a>
+  <header class="page-head">
+    <h1 class="title">{% translate "Past elections" %}</h1>
+    <p class="quiet">{% translate "Every election is saved here when the committee starts a new one." %}</p>
+  </header>
+  {% if archives %}
+  <div class="table-scroll"><table>
+    <thead><tr><th>{% translate "Election" %}</th><th>{% translate "Voting" %}</th><th>{% translate "Saved" %}</th><th class="num">{% translate "Eligible" %}</th><th class="num">{% translate "Votes cast" %}</th></tr></thead>
+    <tbody>{% for archive in archives %}<tr>
+      <td><a class="textlink" href="{% url 'history_detail' archive.pk %}">{{ archive.name }}</a>{% if archive.is_test %} <span class="tag">{% translate "Test" %}</span>{% endif %}{% if archive.closed_early %} <span class="tag">{% translate "Ended early" %}</span>{% endif %}{% if not archive.activated_at %} <span class="tag">{% translate "Never activated" %}</span>{% endif %}</td>
+      <td class="mono">{% if archive.opens_at %}{{ archive.opens_at|localtime|date:"d M Y" }}–{{ archive.closes_at|localtime|date:"d M Y" }}{% else %}—{% endif %}</td>
+      <td class="mono">{{ archive.archived_at|localtime|date:"d M Y, H:i" }}</td>
+      <td class="num">{{ archive.eligible }}</td><td class="num">{{ archive.votes_cast }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="note">{% translate "No past elections yet. They appear here after Start a new election." %}</p>{% endif %}
+</div>
+{% endblock %}

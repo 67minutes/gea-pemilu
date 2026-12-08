@@ -1,0 +1,9 @@
+{% load i18n %}{% for office in offices %}
+<div class="table-scroll"><table class="results-table">
+  <caption>{{ office.label }} · {% blocktranslate with total=office.total %}{{ total }} votes{% endblocktranslate %} · {% translate "Turnout" %} {{ office.turnout_percent }}%{% if office.tie %} · {% translate "Tied" %}{% endif %}</caption>
+  <thead><tr><th>{% translate "No." %}</th><th>{% translate "Candidate" %}</th><th class="num">{% translate "Votes" %}</th></tr></thead>
+  <tbody>{% for candidate in office.candidates %}<tr><td class="mono">{{ candidate.number }}</td><td>{{ candidate.name }}{% if candidate.nim %} <span class="mono quiet">{{ candidate.nim }}</span>{% endif %}</td><td class="num">{{ candidate.votes }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% empty %}<p class="note">{% translate "This election was never activated, so it has no votes." %}</p>
+{% endfor %}
+<p class="fine">{% blocktranslate %}Eligible voters: {{ eligible }}.{% endblocktranslate %}</p>

@@ -81,24 +81,29 @@ recovery is an operator procedure, not the public voter recovery form.
 Sign in at `/committee/admin/login/` with username and password. By committee decision there is
 no authenticator step: anyone who knows a committee password has full committee access.
 
-1. In configuration, create the election. On `/committee/`, add its voting sessions (WIB); the
-   first session's start and the last session's end become the opening and closing times.
-2. Add `kahim` and `senator`, each with two ballot choices numbered 1 and 2 and profiles in both languages.
-   Either office's second choice may be an empty box (`is_blank`); it must have no NIM.
-3. From `/committee/`, preview and confirm the approved UTF-8 CSV. Required `nim,email`; optional
-   `display_name`. NIM is an eight-digit string. The allowlist of ITB email domains is configurable;
-   verify the actual domains against the approved roster before import.
-4. Activate. This freezes the roster and candidate content. Afterwards, sessions can only be
-   added in the future or extended before they end.
-5. Queue credentials. The background job creates up to 10 independent 20-character passwords per minute
-   and sends pending emails within the committee Gmail's daily limit (`EMAIL_DAILY_LIMIT`), so more than
-   ~400 voters take two days. The email lists the voting sessions. Verify actual delivery.
-   Repeating the action only requests credentials for voters whose initial credentials have not been issued.
-6. Inspect provider acceptance, delivery, and bounce status. For permanently failed/expired initial
-   emails, have the voter use recovery at their approved address after delivery is fixed. Old queued
-   messages are never regenerated silently. Do not reset the election to repair delivery.
-7. Enroll each voting laptop at `/committee/kiosks/` and log out of the committee on it. See
+Everything else happens on `/committee/`, for real elections and test runs alike:
+
+1. **Set up.** Drop the committee's voter spreadsheet (`.xlsx` with every sheet read, or UTF-8 `.csv`;
+   columns `NIM`, `Password`, optional `Nama`) on the drop zone. Tick **Test run** for a rehearsal, then
+   press **Set up Pemilu GEA**. This creates the draft election, the Ketua Umum BPH and senator candidates
+   from `elections/candidate_roster.py`, and one login per NIM with the password from the sheet. A bad
+   row names its sheet and line and nothing is created. While the election is a draft, dropping the
+   sheet again adds new NIMs and changes passwords.
+2. **Sessions.** Add the voting sessions (WIB). The first start and the last end become the opening and
+   closing times.
+3. **Activate** before the first session starts. This freezes the voter list, candidates and schedule;
+   afterwards sessions can only be added in the future or extended before they end.
+4. Enroll each voting laptop at `/committee/kiosks/` and log out of the committee on it. See
    [Kiosk laptops](docs/OPERATIONS.md#kiosk-laptops).
+5. **Results.** After the last session ends, `/committee/` shows the full counts and the exports, and
+   `/results/` publishes the winners.
+6. **Start a new election.** Saves the election in **Past elections** (`/committee/history/`: counts,
+   voter list, identity-linked ballots for `review_ballots`, audit log) and clears the voters, candidates,
+   sessions, votes and audit log so step 1 can start again. Committee accounts, kiosk laptops and past
+   elections stay. A real election that has not closed is only ended early after typing `RESET`; test
+   runs and closed or draft elections need just the confirmation. Past elections cannot be edited or deleted.
+
+`import_voter_passwords` (the Render Shell paste flow) still works for operators who prefer it.
 
 ## Verify and deploy
 
