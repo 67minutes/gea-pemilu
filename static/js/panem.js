@@ -667,10 +667,32 @@
     });
   }
 
+  // ------------------------------------------------------- spreadsheet drop zones
+  // The file input covers the whole zone, so dropping a file works natively; this only
+  // highlights the zone while dragging and shows the chosen file's name.
+  function wireDropzones() {
+    document.querySelectorAll("[data-dropzone]").forEach(function (zone) {
+      var input = zone.querySelector("input[type=file]");
+      var label = zone.querySelector("[data-dropzone-name]");
+      ["dragenter", "dragover"].forEach(function (type) {
+        zone.addEventListener(type, function () { zone.classList.add("is-over"); });
+      });
+      ["dragleave", "drop"].forEach(function (type) {
+        zone.addEventListener(type, function () { zone.classList.remove("is-over"); });
+      });
+      input.addEventListener("change", function () {
+        var file = input.files && input.files[0];
+        zone.classList.toggle("has-file", Boolean(file));
+        if (file && label) label.textContent = file.name;
+      });
+    });
+  }
+
   function boot() {
     runTicker();
     document.addEventListener("visibilitychange", runTicker);
     wireConfirms();
+    wireDropzones();
     if (!window.p5) return;
     var scenes = { embers: embers, arena: arena, seal: seal };
     document.querySelectorAll("[data-scene]").forEach(function (host) {

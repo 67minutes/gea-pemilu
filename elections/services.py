@@ -1,6 +1,3 @@
-import csv
-import io
-import re
 import secrets
 import string
 from datetime import timedelta
@@ -8,13 +5,12 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
-from django.core.validators import validate_email
 from django.db import connection, transaction
 from django.db.models import Count
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from .models import AuditEvent, Candidate, Election, User, Vote, Voter, VotingWindow
+from .models import AuditEvent, Candidate, Election, Vote, Voter, VotingWindow
 
 
 class ElectionError(Exception):
@@ -38,7 +34,10 @@ def lock_election():
         with connection.cursor() as cursor:
             cursor.execute("SET LOCAL lock_timeout = '5s'")
             cursor.execute("SET LOCAL statement_timeout = '10s'")
-    return Election.objects.select_for_update().get(pk=1)
+    election = Election.objects.select_for_update().filter(pk=1).first()
+    if election is None:
+        raise ElectionError(_("Set up the election first."))
+    return election
 
 
 @transaction.atomic
@@ -194,13 +193,8 @@ def published_results():
     return finalize_results()
 
 
-@transaction.atomic
-def finalize_results():
-    election = lock_election()
-    if not election.activated_at or database_now() < election.closes_at:
-        return None
-    if election.result_snapshot is not None:
-        return election.result_snapshot
+def tally_results(election):
+    """Vote counts per candidate, in the shape stored as Election.result_snapshot."""
     eligible = election.voters.count()
     snapshot = {"eligible": eligible, "offices": []}
     counts = dict(Vote.objects.filter(election=election).values("candidate_id").annotate(
@@ -213,73 +207,24 @@ def finalize_results():
         snapshot["offices"].append({"slug": office.slug, "candidates": candidates, "total": total,
                                      "turnout_percent": round(100 * total / eligible, 2) if eligible else 0,
                                      "tie": len({c["votes"] for c in candidates}) == 1})
+    return snapshot
+
+
+@transaction.atomic
+def finalize_results():
+    if not Election.objects.filter(pk=1).exists():
+        return None
+    election = lock_election()
+    if not election.activated_at or database_now() < election.closes_at:
+        return None
+    if election.result_snapshot is not None:
+        return election.result_snapshot
+    snapshot = tally_results(election)
     election.result_snapshot = snapshot
     election.finalized_at = database_now()
     election.save(update_fields=["result_snapshot", "finalized_at"])
     audit(None, "election.finalized", totals={o["slug"]: o["total"] for o in snapshot["offices"]})
     return snapshot
-
-
-def parse_roster(content):
-    try:
-        text = content.decode("utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise ElectionError(_("Upload a UTF-8 CSV file.")) from exc
-    reader = csv.DictReader(io.StringIO(text), strict=True)
-    if (not reader.fieldnames or not {"nim", "email"}.issubset(reader.fieldnames)
-            or len(set(reader.fieldnames)) != len(reader.fieldnames)):
-        raise ElectionError(_("CSV must contain nim and email columns."))
-    rows, nims, emails = [], set(), set()
-    try:
-        raw_rows = list(reader)
-    except csv.Error as exc:
-        raise ElectionError(_("The CSV is malformed.")) from exc
-    for line, raw in enumerate(raw_rows, 2):
-        if None in raw:
-            raise ElectionError(_("CSV has unexpected extra columns."))
-        if len(rows) >= 10000:
-            raise ElectionError(_("CSV exceeds 10,000 voters."))
-        nim = (raw.get("nim") or "").strip()
-        email = (raw.get("email") or "").strip().lower()
-        name = (raw.get("display_name") or "").strip()
-        if not re.fullmatch(r"[0-9]{8}", nim) or len(name) > 150:
-            raise ElectionError(_("Invalid NIM or display name on CSV line %(line)s.") % {"line": line})
-        try:
-            validate_email(email)
-        except ValidationError as exc:
-            raise ElectionError(_("Invalid email on CSV line %(line)s.") % {"line": line}) from exc
-        if email.rsplit("@", 1)[-1] not in settings.ITB_EMAIL_DOMAINS:
-            raise ElectionError(_("Email domain is not an approved ITB domain."))
-        if nim in nims or email in emails:
-            raise ElectionError(_("Duplicate NIM or email in the CSV."))
-        nims.add(nim)
-        emails.add(email)
-        rows.append({"nim": nim, "email": email, "display_name": name})
-    if not rows:
-        raise ElectionError(_("The CSV is empty."))
-    if User.objects.filter(username__in=nims).exists() or User.objects.filter(email__in=emails).exists():
-        raise ElectionError(_("A NIM or email already exists. Import only new voters."))
-    return rows
-
-
-@transaction.atomic
-def import_roster(actor, rows):
-    election = lock_election()
-    if election.activated_at:
-        raise ElectionError(_("The activated voter list is frozen."))
-    # Revalidate after the preview; another import may have happened meanwhile.
-    data = io.StringIO()
-    writer = csv.DictWriter(data, fieldnames=["nim", "email", "display_name"])
-    writer.writeheader()
-    writer.writerows(rows)
-    rows = parse_roster(data.getvalue().encode())
-    for row in rows:
-        user = User(username=row["nim"], email=row["email"])
-        user.set_unusable_password()
-        user.save()
-        Voter.objects.create(election=election, user=user, display_name=row["display_name"])
-    audit(actor, "roster.imported", count=len(rows))
-    return len(rows)
 
 
 @transaction.atomic

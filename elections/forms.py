@@ -56,13 +56,17 @@ class KioskForm(forms.Form):
                             widget=forms.TextInput(attrs={"placeholder": _("e.g. Laptop 1")}))
 
 
-class RosterForm(forms.Form):
-    file = forms.FileField(label=_("Approved voter CSV"), widget=forms.ClearableFileInput(attrs={"accept": ".csv"}))
+class VoterFileForm(forms.Form):
+    """The committee spreadsheet: NIM, Password and optional Nama columns."""
+
+    file = forms.FileField(label=_("Voter spreadsheet (.xlsx or .csv)"), widget=forms.FileInput(attrs={
+        "accept": ".xlsx,.csv", "data-dropzone": ""}), error_messages={"required": _("Choose the voter spreadsheet.")})
+    test_run = forms.BooleanField(label=_("Test run"), required=False)
 
     def clean_file(self):
         file = self.cleaned_data["file"]
-        if file.size > 1_000_000:
-            raise forms.ValidationError(_("CSV must be smaller than 1 MB."))
+        if file.size > 5_000_000:
+            raise forms.ValidationError(_("The spreadsheet must be smaller than 5 MB."))
         return file
 
 

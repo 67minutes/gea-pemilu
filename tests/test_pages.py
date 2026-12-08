@@ -81,6 +81,14 @@ def test_schedule_counts_down_to_the_current_session_end(client, make_election):
     assert f'data-countdown="{timezone.localtime(current.ends_at).isoformat()}"' in page
 
 
+def test_schedule_has_no_countdown_while_the_election_is_a_draft(client, make_election):
+    from tests.test_windows import H, build
+
+    build(make_election, (-H, H), active=False)
+    page = client.get("/").content.decode()
+    assert 'data-state="draft"' in page and "data-countdown" not in page
+
+
 def test_credentials_email_lists_every_session(make_election):
     import json
 

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% load i18n tz %}
+{% block title %}{{ archive.name }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <a class="back" href="{% url 'history' %}"><span aria-hidden="true">←</span> {% translate "Past elections" %}</a>
+  <header class="page-head">
+    <p class="quiet">{% if archive.is_test %}{% translate "Test run" %} · {% endif %}{% translate "Saved" %} {{ archive.archived_at|localtime|date:"d M Y, H:i" }} WIB</p>
+    <h1 class="title">{{ archive.name }}</h1>
+    {% if archive.closed_early %}<p class="quiet">{% translate "Voting was ended early by a reset; these are the votes cast until then." %}</p>{% endif %}
+  </header>
+  {% include 'committee/results_table.html' with offices=offices eligible=archive.eligible %}
+  <div class="links gap-top">
+    {% if archive.results %}<a class="textlink" href="{% url 'history_export' archive.pk 'aggregate' %}">{% translate "Export results" %}</a>{% endif %}
+    <a class="textlink" href="{% url 'history_export' archive.pk 'voters' %}">{% translate "Export voter list" %}</a>
+    {% if can_operate %}<a class="textlink" href="{% url 'history_export' archive.pk 'audit' %}">{% translate "Export audit log" %}</a>{% endif %}
+    {% if can_review %}<a class="textlink" href="{% url 'history_export' archive.pk 'ballots' %}">{% translate "Export identity-linked ballots" %}</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1002,3 +1002,237 @@ msgstr "Sudah memilih"
 
 msgid "Voted at"
 msgstr "Waktu memilih"
+
+msgid "Past elections"
+msgstr "Pemilu sebelumnya"
+
+msgid "Past election"
+msgstr "Pemilu sebelumnya"
+
+msgid "Set up an election"
+msgstr "Siapkan pemilu"
+
+msgid ""
+"Drop the committee's voter spreadsheet, then press the button. The Pemilu "
+"GEA offices and candidates are added for you. Next, add the voting sessions "
+"and activate."
+msgstr ""
+"Letakkan spreadsheet pemilih dari panitia, lalu tekan tombolnya. Jabatan dan"
+" kandidat Pemilu GEA ditambahkan otomatis. Setelah itu, tambahkan sesi "
+"pemungutan suara dan aktifkan."
+
+msgid "Test run"
+msgstr "Uji coba"
+
+msgid "Named TEST, can be reset at any time, labelled Test in Past elections."
+msgstr ""
+"Bernama TEST, dapat direset kapan saja, dan ditandai Uji coba di Pemilu "
+"sebelumnya."
+
+msgid "Set up Pemilu GEA"
+msgstr "Siapkan Pemilu GEA"
+
+msgid ""
+"No election is set up yet. A committee member with operating rights sets it "
+"up here."
+msgstr ""
+"Belum ada pemilu yang disiapkan. Anggota panitia dengan hak operasional "
+"menyiapkannya di sini."
+
+msgid ""
+"Drop the spreadsheet again to add voters or change passwords. Voters not in "
+"the file keep their login."
+msgstr ""
+"Letakkan spreadsheet lagi untuk menambah pemilih atau mengganti password. "
+"Pemilih yang tidak ada di file tetap memakai login lamanya."
+
+msgid "Upload voters"
+msgstr "Unggah pemilih"
+
+msgid "Start a new election"
+msgstr "Mulai pemilu baru"
+
+msgid ""
+"Saves this election's results, voter list, ballots and audit log in Past "
+"elections, then removes the voters, candidates and sessions so you can set "
+"up the next one. Committee accounts and kiosk laptops stay."
+msgstr ""
+"Menyimpan hasil, daftar pemilih, surat suara, dan log audit pemilu ini di "
+"Pemilu sebelumnya, lalu menghapus pemilih, kandidat, dan sesi agar pemilu "
+"berikutnya bisa disiapkan. Akun panitia dan laptop kios tetap ada."
+
+msgid ""
+"Voting has not closed yet. Resetting ends it now; votes cast so far are "
+"saved."
+msgstr ""
+"Pemungutan suara belum ditutup. Reset akan mengakhirinya sekarang; suara "
+"yang sudah masuk tetap disimpan."
+
+msgid "Type RESET to confirm"
+msgstr "Ketik RESET untuk mengonfirmasi"
+
+msgid "End voting and start a new election"
+msgstr "Akhiri pemungutan suara dan mulai pemilu baru"
+
+msgid ""
+"Voting will be reset: voters, candidates and sessions are removed. This "
+"election's results stay in Past elections."
+msgstr ""
+"Pemungutan suara akan direset: pemilih, kandidat, dan sesi dihapus. Hasil "
+"pemilu ini tetap tersimpan di Pemilu sebelumnya."
+
+msgid "Reset and start over"
+msgstr "Reset dan mulai dari awal"
+
+#, python-format
+msgid "Voters on the list: %(eligible)s."
+msgstr "Pemilih dalam daftar: %(eligible)s."
+
+msgid "Drop the voter spreadsheet here"
+msgstr "Letakkan spreadsheet pemilih di sini"
+
+msgid ""
+"or click to choose it. An .xlsx or .csv with NIM and Password columns (Nama "
+"optional)."
+msgstr ""
+"atau klik untuk memilihnya. File .xlsx atau .csv dengan kolom NIM dan "
+"Password (Nama opsional)."
+
+msgid "Tied"
+msgstr "Seri"
+
+msgid "No."
+msgstr "No."
+
+msgid "This election was never activated, so it has no votes."
+msgstr "Pemilu ini tidak pernah diaktifkan, sehingga tidak ada suara."
+
+#, python-format
+msgid "%(total)s votes"
+msgstr "%(total)s suara"
+
+#, python-format
+msgid "Eligible voters: %(eligible)s."
+msgstr "Pemilih terdaftar: %(eligible)s."
+
+msgid "Every election is saved here when the committee starts a new one."
+msgstr "Setiap pemilu disimpan di sini saat panitia memulai pemilu baru."
+
+msgid "Voting"
+msgstr "Pemungutan suara"
+
+msgid "Saved"
+msgstr "Disimpan"
+
+msgid "Eligible"
+msgstr "Pemilih terdaftar"
+
+msgid "Votes cast"
+msgstr "Suara masuk"
+
+msgid "Test"
+msgstr "Uji coba"
+
+msgid "Ended early"
+msgstr "Diakhiri lebih awal"
+
+msgid "Never activated"
+msgstr "Tidak pernah diaktifkan"
+
+msgid "No past elections yet. They appear here after Start a new election."
+msgstr ""
+"Belum ada pemilu sebelumnya. Pemilu muncul di sini setelah Mulai pemilu "
+"baru."
+
+msgid ""
+"Voting was ended early by a reset; these are the votes cast until then."
+msgstr ""
+"Pemungutan suara diakhiri lebih awal karena reset; ini suara yang masuk "
+"sampai saat itu."
+
+msgid "Export voter list"
+msgstr "Ekspor daftar pemilih"
+
+#, python-format
+msgid ""
+"%(name)s is set up with %(count)s voters. Add the voting sessions, then "
+"activate."
+msgstr ""
+"%(name)s sudah disiapkan dengan %(count)s pemilih. Tambahkan sesi pemungutan"
+" suara, lalu aktifkan."
+
+#, python-format
+msgid "Added %(created)s voters and changed the password of %(updated)s."
+msgstr ""
+"Menambahkan %(created)s pemilih dan mengganti password %(updated)s pemilih."
+
+#, python-format
+msgid "%(name)s is saved in Past elections. Set up the next election below."
+msgstr ""
+"%(name)s tersimpan di Pemilu sebelumnya. Siapkan pemilu berikutnya di bawah."
+
+msgid "The activated election configuration is frozen."
+msgstr "Konfigurasi pemilu yang sudah diaktifkan terkunci."
+
+#, python-format
+msgid "These NIMs belong to committee accounts: %(nims)s"
+msgstr "NIM berikut milik akun panitia: %(nims)s"
+
+msgid "An election already exists. Start a new election to reset it first."
+msgstr ""
+"Pemilu sudah ada. Gunakan Mulai pemilu baru untuk meresetnya terlebih "
+"dahulu."
+
+msgid "Type RESET to end this election early."
+msgstr "Ketik RESET untuk mengakhiri pemilu ini lebih awal."
+
+msgid "Save the CSV as UTF-8."
+msgstr "Simpan CSV sebagai UTF-8."
+
+msgid "Upload an .xlsx or .csv file."
+msgstr "Unggah file .xlsx atau .csv."
+
+msgid "The spreadsheet could not be read. Save it again as .xlsx or .csv."
+msgstr "Spreadsheet tidak dapat dibaca. Simpan ulang sebagai .xlsx atau .csv."
+
+#, python-format
+msgid "Sheet %(sheet)s needs NIM and Password columns."
+msgstr "Sheet %(sheet)s memerlukan kolom NIM dan Password."
+
+#, python-format
+msgid "Invalid NIM on %(where)s."
+msgstr "NIM tidak valid pada %(where)s."
+
+#, python-format
+msgid "Name longer than 150 characters on %(where)s."
+msgstr "Nama lebih dari 150 karakter pada %(where)s."
+
+#, python-format
+msgid "%(sheet)s line %(line)s"
+msgstr "%(sheet)s baris %(line)s"
+
+#, python-format
+msgid "Missing password on %(where)s."
+msgstr "Password kosong pada %(where)s."
+
+#, python-format
+msgid "NIM %(nim)s appears twice (again on %(where)s)."
+msgstr "NIM %(nim)s muncul dua kali (lagi pada %(where)s)."
+
+msgid "The file has more than 10,000 voters."
+msgstr "File berisi lebih dari 10.000 pemilih."
+
+msgid "The file has no voters."
+msgstr "File tidak berisi pemilih."
+
+msgid "Voter spreadsheet (.xlsx or .csv)"
+msgstr "Spreadsheet pemilih (.xlsx atau .csv)"
+
+msgid "Choose the voter spreadsheet."
+msgstr "Pilih spreadsheet pemilih."
+
+msgid "The spreadsheet must be smaller than 5 MB."
+msgstr "Spreadsheet harus lebih kecil dari 5 MB."
+
+msgid "Set up the election first."
+msgstr "Siapkan pemilu terlebih dahulu."

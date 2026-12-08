@@ -185,6 +185,7 @@ dependencies = [
     { name = "django-otp" },
     { name = "gunicorn" },
     { name = "httpx" },
+    { name = "openpyxl" },
     { name = "polib" },
     { name = "psycopg", extra = ["binary"] },
     { name = "python-dotenv" },
@@ -195,7 +196,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "jsonschema" },
-    { name = "openpyxl" },
     { name = "pytest" },
     { name = "pytest-django" },
     { name = "pyyaml" },
@@ -210,6 +210,7 @@ requires-dist = [
     { name = "django-otp", specifier = ">=1.6,<2" },
     { name = "gunicorn", specifier = ">=23,<26" },
     { name = "httpx", specifier = ">=0.28,<1" },
+    { name = "openpyxl", specifier = ">=3.1,<4" },
     { name = "polib", specifier = ">=1.2,<2" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
     { name = "python-dotenv", specifier = ">=1,<2" },
@@ -220,7 +221,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "jsonschema", specifier = ">=4,<5" },
-    { name = "openpyxl", specifier = ">=3.1,<4" },
     { name = "pytest", specifier = ">=8,<10" },
     { name = "pytest-django", specifier = ">=4.10,<5" },
     { name = "pyyaml", specifier = ">=6,<7" },

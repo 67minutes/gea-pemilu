@@ -3,7 +3,7 @@
   <p class="status-cell"><span>{% translate "Status" %}</span><strong><i class="dot" aria-hidden="true"></i>
     {% if election.state == 'open' %}{% translate "Voting open" %}{% elif election.state == 'closed' %}{% translate "Voting closed" %}{% elif election.state == 'paused' %}{% translate "Voting paused" %}{% elif election.state == 'between' %}{% translate "Between sessions" %}{% else %}{% translate "Not open yet" %}{% endif %}
   </strong></p>
-  {% if current and election.state != 'closed' %}
+  {% if current and election.state != 'closed' and election.state != 'draft' %}
   <p class="status-cell"><span>{% translate "Session ends in" %}</span><strong class="clock" data-countdown="{{ current.ends_at|date:'c' }}">{{ current.ends_at|timeuntil }}</strong></p>
   {% elif upcoming and election.state != 'closed' and election.state != 'draft' %}
   <p class="status-cell"><span>{% translate "Next session in" %}</span><strong class="clock" data-countdown="{{ upcoming.starts_at|date:'c' }}">{{ upcoming.starts_at|timeuntil }}</strong></p>

@@ -4,7 +4,17 @@ from django.db import transaction
 from django.db.models import Min
 from django.utils.translation import gettext_lazy as _
 
-from .models import AuditEvent, Candidate, Election, EmailDelivery, KioskDevice, Office, Voter, VotingWindow
+from .models import (
+    AuditEvent,
+    Candidate,
+    Election,
+    ElectionArchive,
+    EmailDelivery,
+    KioskDevice,
+    Office,
+    Voter,
+    VotingWindow,
+)
 from .services import audit
 
 # Committee sign-in is username + password only (no authenticator), by committee decision.
@@ -156,3 +166,12 @@ class AuditAdmin(ReadOnlyAdmin):
     list_display = ["created_at", "actor", "action"]
     fields = ["created_at", "actor", "action", "details"]
     list_filter = ["action"]
+
+
+@admin.register(ElectionArchive, site=site)
+class ElectionArchiveAdmin(ReadOnlyAdmin):
+    """Past elections; results and downloads are on the committee page's Past elections."""
+
+    fields = ["name", "is_test", "opens_at", "closes_at", "activated_at", "archived_at", "closed_early", "eligible",
+              "results"]
+    list_display = ["name", "is_test", "archived_at", "eligible", "closed_early"]

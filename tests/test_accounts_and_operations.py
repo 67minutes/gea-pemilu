@@ -22,56 +22,12 @@ from standardwebhooks.webhooks import Webhook
 from elections.mail import cipher, enqueue, process_one
 from elections.models import AuditEvent, EmailDelivery, User, Vote, Voter
 from elections.services import (
-    ElectionError,
-    activate,
-    import_roster,
     issue_credentials,
-    parse_roster,
     request_credentials,
     submit_ballot,
 )
 
 pytestmark = pytest.mark.django_db
-
-
-@pytest.mark.parametrize("data", [
-    "nim,email\n12000001,a@students.itb.ac.id\n12000001,b@students.itb.ac.id",
-    "nim,email\n12000001,a@students.itb.ac.id\n12000002,A@students.itb.ac.id",
-    "nim,email\n12000001,a@example.com",
-    "nim,email\ninvalid,a@itb.ac.id",
-    "name,email\nTest,a@itb.ac.id",
-    "nim,email\n",
-])
-def test_roster_rejects_bad_input(data):
-    with pytest.raises(ElectionError):
-        parse_roster(data.encode())
-
-
-def test_roster_preview_import_and_freeze(make_election):
-    e, _o, _c, _v = make_election(active=False, closes_in=timedelta(days=4))
-    data = b"\xef\xbb\xbfnim,email,display_name\n12000002,TEST@students.itb.ac.id,Test Voter\n"
-    rows = parse_roster(data)
-    assert rows[0]["email"] == "test@students.itb.ac.id"
-    assert Voter.objects.count() == 1
-    assert import_roster(None, rows) == 1
-    assert not User.objects.get(username="12000002").has_usable_password()
-    activate(None)
-    with pytest.raises(ElectionError):
-        import_roster(None, rows)
-    e.refresh_from_db()
-    assert e.activated_at
-
-
-def test_roster_http_preview_does_not_import(make_election, staff_client):
-    make_election(active=False)
-    _staff, client, _device = staff_client()
-    from django.core.files.uploadedfile import SimpleUploadedFile
-
-    file = SimpleUploadedFile("roster.csv", b"nim,email\n12000002,test@itb.ac.id\n", content_type="text/csv")
-    response = client.post(reverse("roster_import"), {"file": file, "action": "preview"})
-    assert response.status_code == 200 and Voter.objects.count() == 1
-    assert client.post(reverse("roster_import"), {"action": "confirm"}).status_code == 302
-    assert Voter.objects.count() == 2
 
 
 def test_credentials_encrypted_once_and_hash_matches(make_election):

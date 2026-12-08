@@ -9,8 +9,8 @@
     </div>
     <nav class="links" aria-label="{% translate 'Committee' %}">
       <a class="textlink" href="{% url 'committee_admin:index' %}">{% translate "Election configuration" %}</a>
-      {% if can_operate %}<a class="textlink" href="{% url 'roster_import' %}">{% translate "Import voter CSV" %}</a>
-      <a class="textlink" href="{% url 'kiosks' %}">{% translate "Kiosk laptops" %}</a>{% endif %}
+      <a class="textlink" href="{% url 'history' %}">{% translate "Past elections" %}{% if archive_count %} ({{ archive_count }}){% endif %}</a>
+      {% if can_operate %}<a class="textlink" href="{% url 'kiosks' %}">{% translate "Kiosk laptops" %}</a>{% endif %}
     </nav>
   </header>
 
@@ -28,6 +28,12 @@
       {% endif %}
     </form>
     {% endif %}
+    {% if results %}
+    <section class="panel" id="results">
+      <h2 class="section-title">{% translate "Results" %}</h2>
+      {% include 'committee/results_table.html' with offices=results_offices eligible=results.eligible %}
+    </section>
+    {% endif %}
     {% if election.state == 'closed' %}
     <div class="links gap-top">
       <a class="textlink" href="{% url 'export_results' 'aggregate' %}">{% translate "Export results" %}</a>
@@ -35,8 +41,28 @@
       {% if can_review %}<a class="textlink" href="{% url 'export_results' 'ballots' %}">{% translate "Export identity-linked ballots" %}</a>{% endif %}
     </div>
     {% endif %}
-  {% else %}<p class="note">{% translate "Create the election and candidates in configuration first." %}</p>
-    <a class="btn btn-solid gap-top" href="{% url 'committee_admin:index' %}">{% translate "Election configuration" %}</a>{% endif %}
+  {% elif can_operate %}
+    <section class="setup" aria-labelledby="setup-title">
+      <h2 class="section-title" id="setup-title">{% translate "Set up an election" %}</h2>
+      <p class="quiet">{% translate "Drop the committee's voter spreadsheet, then press the button. The Pemilu GEA offices and candidates are added for you. Next, add the voting sessions and activate." %}</p>
+      <form method="post" action="{% url 'committee_action' %}" enctype="multipart/form-data" class="setup-form">{% csrf_token %}
+        {% include 'committee/dropzone.html' %}
+        <label class="check"><input type="checkbox" name="test_run" value="on"> <span>{% translate "Test run" %} <small>{% translate "Named TEST, can be reset at any time, labelled Test in Past elections." %}</small></span></label>
+        <button class="btn btn-solid" name="action" value="setup">{% translate "Set up Pemilu GEA" %}</button>
+      </form>
+    </section>
+  {% else %}<p class="note">{% translate "No election is set up yet. A committee member with operating rights sets it up here." %}</p>{% endif %}
+
+  {% if election and can_operate and not election.activated_at %}
+  <section class="panel" id="voters">
+    <h2 class="section-title">{% translate "Voters" %}</h2>
+    <p class="fine">{% blocktranslate %}Voters on the list: {{ eligible }}.{% endblocktranslate %} {% translate "Drop the spreadsheet again to add voters or change passwords. Voters not in the file keep their login." %}</p>
+    <form method="post" action="{% url 'committee_action' %}" enctype="multipart/form-data" class="setup-form">{% csrf_token %}
+      {% include 'committee/dropzone.html' %}
+      <button class="btn" name="action" value="update_voters">{% translate "Upload voters" %}</button>
+    </form>
+  </section>
+  {% endif %}
 
   {% if election and can_operate %}
   <section class="panel" id="sessions">
@@ -84,9 +110,31 @@
     </details>
   </section>
   {% endif %}
+
+  {% if election and can_operate %}
+  <section class="panel" id="reset">
+    <h2 class="section-title">{% translate "Start a new election" %}</h2>
+    <form method="post" action="{% url 'committee_action' %}" id="reset-form" class="setup-form">{% csrf_token %}
+      <p class="fine">{% translate "Saves this election's results, voter list, ballots and audit log in Past elections, then removes the voters, candidates and sessions so you can set up the next one. Committee accounts and kiosk laptops stay." %}</p>
+      {% if election.state != 'closed' and election.activated_at and not election.is_test %}
+      <p class="alert" role="note">{% translate "Voting has not closed yet. Resetting ends it now; votes cast so far are saved." %}</p>
+      <div class="field"><label for="reset-confirm">{% translate "Type RESET to confirm" %}</label>
+        <input id="reset-confirm" name="confirm" autocomplete="off" required pattern="[Rr][Ee][Ss][Ee][Tt]"></div>
+      <button class="btn btn-final" name="action" value="reset">{% translate "End voting and start a new election" %}</button>
+      {% else %}
+      <button class="btn btn-final" name="action" value="reset" data-confirm="confirm-reset">{% translate "Start a new election" %}</button>
+      {% endif %}
+    </form>
+  </section>
+  {% endif %}
 </div>
 
 {% if can_operate %}
+<dialog class="confirm" id="confirm-reset" role="alertdialog" aria-labelledby="confirm-reset-title" aria-describedby="confirm-reset-desc">
+  <h2 id="confirm-reset-title">{% translate "Start a new election" %}</h2>
+  <p id="confirm-reset-desc">{% translate "Voting will be reset: voters, candidates and sessions are removed. This election's results stay in Past elections." %}</p>
+  <div class="actions"><button class="btn" type="button" data-confirm-cancel>{% translate "Cancel" %}</button><button class="btn btn-final" type="submit" data-confirm-submit>{% translate "Reset and start over" %}</button></div>
+</dialog>
 <dialog class="confirm" id="confirm-activate" role="alertdialog" aria-labelledby="confirm-activate-title" aria-describedby="confirm-activate-desc">
   <h2 id="confirm-activate-title">{% translate "Activate and freeze configuration" %}</h2>
   <p id="confirm-activate-desc">{% translate "This freezes the voter list, candidates, and schedule. It cannot be undone." %}</p>

@@ -1,7 +1,6 @@
 import base64
 import csv
 import json
-import re
 import secrets
 import sys
 import textwrap
@@ -14,8 +13,9 @@ from django.contrib.auth.models import Permission
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
-from django.utils import timezone
+from django.utils import timezone, translation
 
+from elections import voter_import as spreadsheet
 from elections.models import Election, User, Voter
 from elections.services import audit, database_now, lock_election
 
@@ -24,65 +24,20 @@ from .create_committee import COMMITTEE_PERMISSIONS
 ADMINS = [f"admin{n}" for n in range(1, 21)]
 BUNDLE_END = "GEA_BUNDLE"
 
-HEADERS = {"nim": "nim", "password": "password", "nama": "name", "name": "name", "display_name": "name"}
-
-
-def read_rows(path):
-    """Yield (sheet, line, {nim, name, password}) from an .xlsx (every sheet) or a UTF-8 .csv."""
-    if path.suffix.lower() == ".csv":
-        with path.open(encoding="utf-8-sig", newline="") as handle:
-            yield from _rows(path.name, list(csv.reader(handle)))
-        return
-    try:
-        import openpyxl
-    except ImportError as exc:
-        raise CommandError("Reading .xlsx needs openpyxl (uv sync installs it), or save the file as CSV.") from exc
-    workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
-    try:
-        for sheet in workbook.worksheets:
-            yield from _rows(sheet.title, [list(row) for row in sheet.iter_rows(values_only=True)])
-    finally:
-        workbook.close()
-
-
-def _rows(sheet, table):
-    table = [row for row in table if any(cell not in (None, "") for cell in row)]
-    if not table:
-        return
-    columns = {HEADERS[str(cell).strip().lower()]: i for i, cell in enumerate(table[0])
-               if cell is not None and str(cell).strip().lower() in HEADERS}
-    if not {"nim", "password"} <= columns.keys():
-        raise CommandError(f"Sheet {sheet!r} needs NIM and Password columns.")
-    for line, row in enumerate(table[1:], 2):
-        def cell(key):
-            value = row[columns[key]] if key in columns and columns[key] < len(row) else None
-            if isinstance(value, float) and value.is_integer():
-                value = int(value)
-            return "" if value is None else str(value).strip()
-        yield sheet, line, {"nim": cell("nim"), "name": cell("name"), "password": cell("password")}
-
-
 def check_voter(nim, name, where):
-    if not re.fullmatch(r"[0-9]{8}", nim):
-        raise CommandError(f"Invalid NIM on {where}.")
-    if len(name) > 150:
-        raise CommandError(f"Name longer than 150 characters on {where}.")
+    try:
+        with translation.override("en"):
+            spreadsheet.check_voter(nim, name, where)
+    except spreadsheet.SpreadsheetError as exc:
+        raise CommandError(str(exc)) from exc
 
 
 def parse_file(path):
-    rows, per_sheet = {}, {}
-    for sheet, line, row in read_rows(path):
-        where = f"{sheet} line {line}"
-        check_voter(row["nim"], row["name"], where)
-        if not row["password"]:
-            raise CommandError(f"Missing password on {where}.")
-        if row["nim"] in rows:
-            raise CommandError(f"NIM {row['nim']} appears twice (again on {where}).")
-        rows[row["nim"]] = row
-        per_sheet[sheet] = per_sheet.get(sheet, 0) + 1
-    if not rows:
-        raise CommandError("The file has no voters.")
-    return rows, per_sheet
+    try:
+        with path.open("rb") as handle, translation.override("en"):
+            return spreadsheet.parse_file(handle, path.name)
+    except spreadsheet.SpreadsheetError as exc:
+        raise CommandError(str(exc)) from exc
 
 
 def encode_bundle(voters, admins):
