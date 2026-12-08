@@ -1,5 +1,5 @@
 {% load i18n %}<label class="dropzone" data-dropzone>
-  <input type="file" name="file" accept=".xlsx,.csv" required>
-  <strong>{% translate "Drop the voter spreadsheet here" %}</strong>
+  <input type="file" name="file" accept=".xlsx,.csv"{% if not optional %} required{% endif %}>
+  <strong>{% if optional %}{% translate "Drop a new voter spreadsheet here to replace the saved list" %}{% else %}{% translate "Drop the voter spreadsheet here" %}{% endif %}</strong>
   <span data-dropzone-name>{% translate "or click to choose it. An .xlsx or .csv with NIM and Password columns (Nama optional)." %}</span>
 </label>

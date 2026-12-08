@@ -17,6 +17,7 @@ from elections.models import (
     Election,
     ElectionArchive,
     KioskDevice,
+    SavedVoter,
     User,
     Vote,
     Voter,
@@ -224,3 +225,30 @@ def test_closed_election_shows_counts_on_dashboard(staff_client):
         time.sleep(0.05)
     page = client.get(reverse("committee")).content.decode()
     assert 'id="results"' in page and "Juni Martha Octavia" in page
+
+
+def test_setup_without_a_file_needs_a_saved_list(staff_client):
+    _staff, client, _device = staff_client()
+    client.cookies["django_language"] = "en"
+    response = post(client, "setup")
+    assert "no voter list is saved yet" in response.content.decode() and not Election.objects.exists()
+
+
+def test_saved_voter_list_survives_reset_and_sets_up_without_a_file(staff_client):
+    _staff, client, _device = staff_client()
+    client.cookies["django_language"] = "en"
+    set_up(client)
+    post(client, "update_voters", file=spreadsheet("NIM,Password\n12025001,1234\n12025003,5555\n"))
+    post(client, "reset")
+    assert SavedVoter.objects.count() == 3
+    page = client.get(reverse("committee")).content.decode()
+    assert "Saved voter list: 3 voters" in page and 'name="file" accept=".xlsx,.csv">' in page  # file optional
+
+    post(client, "setup")
+    assert Voter.objects.count() == 3 and Voter.objects.get(user__username="12025002").display_name == "Budi"
+    assert authenticate(username="12025001", password="1234") and authenticate(username="12025003", password="5555")
+
+    post(client, "reset")
+    set_up(client, text="NIM,Password\n12025009,9999\n")  # a new file replaces the saved list
+    assert list(SavedVoter.objects.values_list("nim", flat=True)) == ["12025009"]
+    assert Voter.objects.count() == 1

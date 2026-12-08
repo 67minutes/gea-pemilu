@@ -304,6 +304,22 @@ class ElectionArchive(models.Model):
         return max((office["total"] for office in (self.results or {}).get("offices", [])), default=0)
 
 
+class SavedVoter(models.Model):
+    """The committee's voter list, remembered across resets so the next setup needs no file.
+
+    Holds password hashes, never passwords. Replaced by each setup upload; merged by each draft upload.
+    """
+
+    nim = models.CharField(max_length=8, primary_key=True)
+    name = models.CharField(max_length=150, blank=True)
+    password = models.CharField(max_length=128)
+    saved_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["nim"]
+        default_permissions = ()
+
+
 class ThrottleBucket(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     window = models.BigIntegerField()
